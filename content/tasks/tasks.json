@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "symbol-match",
+    "title": "Combinar símbolos",
+    "description": "Reproduza a sequência de glifos mostrada no painel, na ordem certa.",
+    "minDurationMs": 1500,
+    "implemented": true
+  },
+  {
+    "kind": "calibration-order",
+    "title": "Ordenar cartões de calibração",
+    "description": "Coloque os cartões de calibração em ordem crescente.",
+    "minDurationMs": 2000,
+    "implemented": false
+  },
+  {
+    "kind": "frequency-align",
+    "title": "Alinhar frequências",
+    "description": "Ajuste a onda até coincidir com a frequência de referência.",
+    "minDurationMs": 2500,
+    "implemented": false
+  }
+]
