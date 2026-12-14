@@ -28,6 +28,7 @@ import {
 } from '../textures';
 import type { GameBus, GameEvents } from '../../state/bus';
 import { pixelZoomFor } from '../viewport';
+import { play } from '../../audio/sfx';
 import { getSettings, subscribeSettings } from '../../state/settings';
 import { Predictor } from '../../network/prediction';
 import { RemoteInterpolator, type RemotePlayer } from '../../network/interpolation';
@@ -91,6 +92,7 @@ export class StationScene extends Phaser.Scene {
   private colorId: PlayerColorId;
   private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
   private accumulator = 0;
+  private stepClock = 0;
   private locked = false;
   private spots = new Map<string, Spot>();
   private currentRoom: string | null | undefined = undefined;
@@ -265,11 +267,25 @@ export class StationScene extends Phaser.Scene {
     const dir = this.predictor ? this.stepOnline() : this.stepLocal();
     this.player.setPosition(this.pos.x, this.pos.y).setDepth(this.pos.y);
     this.animateSprite(this.player, this.colorId, dir, this.facing, (f) => (this.facing = f));
+    this.footsteps(dir, deltaMs);
     if (this.predictor) {
       this.updateRemotes();
       this.updateMatchVisuals();
     }
     this.syncWorldUi();
+  }
+
+  /** Um passo a cada 320 ms enquanto o jogador anda. */
+  private footsteps(dir: InputDir, delta: number): void {
+    if (dir.x === 0 && dir.y === 0) {
+      this.stepClock = 0;
+      return;
+    }
+    this.stepClock -= delta;
+    if (this.stepClock <= 0) {
+      play('step');
+      this.stepClock = 320;
+    }
   }
 
   private stepLocal(): InputDir {

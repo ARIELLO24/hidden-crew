@@ -61,7 +61,7 @@ export function SymbolMatchTask({ view, reducedMotion, onAction }: Props) {
             onClick={() => onAction({ type: 'press-glyph', glyph: g })}
             disabled={done}
             data-glyph={g}
-            aria-label={`${GLYPH_LABELS[g]} (tecla ${i + 1})`}
+            aria-label={`${i + 1}: ${GLYPH_LABELS[g]}`}
           >
             <Glyph id={g} />
             <span className="glyph-key__num" aria-hidden="true">

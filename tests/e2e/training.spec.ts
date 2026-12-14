@@ -143,3 +143,36 @@ test('tecla de interação configurada é usada no jogo', async ({ page }) => {
   await page.keyboard.press('KeyF');
   await expect(page.getByTestId('task-dialog')).toBeVisible();
 });
+
+test('tutorial guia do movimento à primeira tarefa, toca os sons e não volta depois de concluído', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = trackErrors(page);
+  await startTraining(page);
+  const tut = page.getByTestId('tutorial');
+  await expect(tut).toHaveAttribute('data-step', 'move');
+  await holdKey(page, 'KeyD', 400);
+  await expect(tut).toHaveAttribute('data-step', 'reach');
+  await standAt(page, ...southOf(13, 3));
+  await expect(tut).toHaveAttribute('data-step', 'open');
+  await expect(tut).toContainText('Pressione E');
+  await page.keyboard.press('KeyE');
+  await expect(tut).toBeHidden();
+  await solveSymbolTask(page);
+  await expect(page.getByTestId('task-dialog')).toBeHidden({ timeout: 5000 });
+  await expect(tut).toHaveAttribute('data-step', 'online');
+  const sounds = await page.evaluate(() => (window as unknown as { __hiddenCrewSounds: string[] }).__hiddenCrewSounds);
+  expect(sounds).toEqual(expect.arrayContaining(['step', 'task-progress', 'task-complete']));
+  await tut.getByRole('button', { name: 'Entendi' }).click();
+  await expect(tut).toBeHidden();
+
+  // Não aparece de novo; a pausa permite rever.
+  await page.reload();
+  await startTraining(page);
+  await expect(tut).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Rever tutorial' }).click();
+  await expect(tut).toHaveAttribute('data-step', 'move');
+  await tut.getByRole('button', { name: 'Pular tutorial' }).click();
+  await expect(tut).toBeHidden();
+  expect(errors).toEqual([]);
+});

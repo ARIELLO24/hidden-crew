@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Page } from './Page';
+import { play, unlockAudio } from '../audio/sfx';
 import { isAllowedInteractKey, keyLabel, updateSettings, useSettings } from '../state/settings';
 
 export function SettingsPanel({ onBack }: { onBack: () => void }) {
@@ -63,6 +64,56 @@ export function SettingsPanel({ onBack }: { onBack: () => void }) {
               checked={settings.reducedMotion}
               onChange={(e) => updateSettings({ reducedMotion: e.target.checked })}
               aria-labelledby="motion-label"
+            />
+            <span aria-hidden="true" />
+          </label>
+        </div>
+
+        <div className="setting">
+          <div>
+            <h2 id="volume-label">Volume dos efeitos</h2>
+            <p>Sons sintetizados no próprio navegador: tarefas, alertas, reuniões e resultado.</p>
+          </div>
+          <div className="setting__audio">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(settings.volume * 100)}
+              onChange={(e) => updateSettings({ volume: Number(e.target.value) / 100 })}
+              aria-labelledby="volume-label"
+              aria-valuetext={`${Math.round(settings.volume * 100)}%`}
+              disabled={settings.muted}
+            />
+            <span className="setting__value" aria-hidden="true">
+              {Math.round(settings.volume * 100)}%
+            </span>
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={() => {
+                unlockAudio();
+                window.setTimeout(() => play('task-complete'), 30);
+              }}
+              disabled={settings.muted}
+            >
+              Testar
+            </button>
+          </div>
+        </div>
+
+        <div className="setting">
+          <div>
+            <h2 id="mute-label">Silenciar</h2>
+            <p>Desliga todos os efeitos sonoros.</p>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={settings.muted}
+              onChange={(e) => updateSettings({ muted: e.target.checked })}
+              aria-labelledby="mute-label"
             />
             <span aria-hidden="true" />
           </label>

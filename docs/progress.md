@@ -1,6 +1,40 @@
 # Progresso
 
-## Estado atual — 2026-12-13 — Etapa 5 concluída (aguardando revisão e autorização de commit)
+## Estado atual — 2026-12-14 — Etapa 6 concluída (aguardando revisão e autorização de commit)
+
+Branch `etapa-6-polimento` (a partir de `master` = `312b352`).
+
+### Concluído
+- Áudio original sintetizado (Web Audio, 13 efeitos), volume, silenciar e botão de teste nas configurações; sons
+  ligados a passos, tarefas, papel, reunião, voto, resolução, sabotagem, desativação e resultado.
+- Tutorial interativo no treinamento (5 passos que avançam pelo próprio jogo; pular, rever na pausa, lembrado entre sessões).
+- Arte: jardim e canteiros refeitos (pedras, flores, 3 espécies de planta, luz de cultivo, irrigação).
+- Acessibilidade: auditoria axe (WCAG 2.1 A/AA) nos dois navegadores; 3 correções de nome acessível (WCAG 2.5.3).
+- Medições novas de FPS e banda em partida (com campo de visão e escuridão).
+
+### Arquivos alterados/criados
+`apps/client/src/{audio/{sfx,cues}.ts,ui/tutorial.ts,main.tsx,state/settings.ts,styles.css,game/scenes/StationScene.ts,game/art/{mapArt,propArt,palette}.ts}`,
+`apps/client/src/ui/{SettingsPanel,TrainingView,OnlineView,Dialog,HowToPlay,MainMenu}.tsx`, `apps/client/src/ui/tasks/{TaskPanel,SymbolMatchTask,CalibrationTask}.tsx`,
+`apps/client/test/{audio,tutorial}.test.ts`, `tests/e2e/{a11y.spec,axe,match.spec,training.spec,menu.spec}.ts`,
+`package.json`, `pnpm-lock.yaml` (`@axe-core/playwright`), `docs/**`, `README.md`.
+
+### Resultados reais
+Ver `docs/testing.md`: `pnpm check` com saída 0 (142 testes, build OK), 37/37 E2E, axe sem violações.
+
+### Pendências conhecidas
+- Commit da etapa 6 no branch `etapa-6-polimento` aguardando autorização.
+- Partida online com renderização por software: ~44 FPS (com GPU ~58–60). Não investigado a fundo.
+- Sons não foram ouvidos em alto-falantes reais (só confirmado que disparam); NVDA e Lighthouse não verificados.
+- Balanceamento sem teste com pessoas; sem controles de toque (desktop apenas, como decidido).
+- Derrubar sessão duplicada segue sem teste automatizado.
+
+### Próximo passo
+Etapa 7: escolher hospedagem gratuita (cliente estático + serviço Node persistente com WebSocket), com autorização
+antes de publicar; HTTPS/WSS e `ALLOWED_ORIGINS` de produção; README de portfólio com screenshots reais e vídeo curto.
+
+## Etapa 5 — 2026-12-13
+
+Commit `312b352`, integrado ao `master`.
 
 Branch `etapa-5-votacao` (a partir de `master` = `19333d9`).
 
@@ -23,7 +57,6 @@ Branch `etapa-5-votacao` (a partir de `master` = `19333d9`).
 Ver `docs/testing.md`: `pnpm check` com saída 0 (134 testes, build OK) e 27/27 E2E.
 
 ### Pendências conhecidas
-- Commit da etapa 5 no branch `etapa-5-votacao` aguardando autorização.
 - Balanceamento inicial não testado com pessoas; banda e FPS não medidos de novo desde a etapa 3/2.
 - Derrubar sessão duplicada segue sem teste automatizado.
 - Sem áudio, sem tutorial interativo, arte procedural a refinar (etapa 6).

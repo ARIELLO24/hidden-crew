@@ -55,26 +55,41 @@ function drawGrate(pc: PixelCanvas, ox: number, oy: number) {
 }
 
 function drawGarden(pc: PixelCanvas, ox: number, oy: number, tx: number, ty: number) {
+  // Terra escura com grãos, musgo em tufos, pedras de passagem e flores raras.
   pc.rect(ox, oy, T, T, PAL.soil);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 6; i++) {
     const x = Math.floor(hash2(tx * 7 + i, ty, 21) * T);
     const y = Math.floor(hash2(tx, ty * 7 + i, 22) * T);
     pc.px(ox + x, oy + y, PAL.soilDot);
   }
   const m = hash2(tx, ty, 23);
-  const patches = m < 0.5 ? 3 : 1;
-  for (let i = 0; i < patches; i++) {
-    const x = Math.floor(hash2(tx + i, ty, 24) * 12);
-    const y = Math.floor(hash2(tx, ty + i, 25) * 12);
-    pc.rect(ox + x, oy + y, 4, 2, PAL.moss);
-    pc.rect(ox + x + 1, oy + y - 1, 2, 1, PAL.moss);
-    pc.px(ox + x + 1, oy + y, PAL.mossHi);
+  if (m < 0.07) {
+    // Pedra de passagem achatada, com borda clara no topo e sombra embaixo.
+    const x = 2 + Math.floor(hash2(tx, ty, 27) * 5);
+    const y = 4 + Math.floor(hash2(tx, ty, 28) * 5);
+    pc.rect(ox + x, oy + y + 1, 8, 4, PAL.stone);
+    pc.rect(ox + x + 1, oy + y, 6, 1, PAL.stoneHi);
+    pc.rect(ox + x + 1, oy + y + 5, 6, 1, PAL.soilShadow);
+    pc.px(ox + x + 2, oy + y + 2, PAL.stoneHi);
+  } else if (m < 0.62) {
+    // Tufo de musgo irregular.
+    const x = 1 + Math.floor(hash2(tx, ty, 24) * 10);
+    const y = 2 + Math.floor(hash2(tx, ty, 25) * 10);
+    pc.rect(ox + x, oy + y + 1, 5, 2, PAL.moss);
+    pc.rect(ox + x + 1, oy + y, 3, 1, PAL.moss);
+    pc.px(ox + x + 1, oy + y + 1, PAL.mossHi);
+    pc.px(ox + x + 3, oy + y, PAL.mossHi);
+    pc.rect(ox + x, oy + y + 3, 5, 1, PAL.soilShadow);
   }
-  if (m > 0.85) {
+  if (m > 0.93) {
+    // Flor pequena: haste e corola em ocre ou ciano claro.
     const x = 3 + Math.floor(hash2(tx, ty, 26) * 9);
-    pc.px(ox + x, oy + 9, PAL.leaf);
-    pc.px(ox + x - 1, oy + 8, PAL.leafHi);
-    pc.px(ox + x + 1, oy + 8, PAL.leaf);
+    const petal = hash2(tx, ty, 29) < 0.5 ? PAL.emberHi : PAL.screenReadyHi;
+    pc.rect(ox + x, oy + 8, 1, 3, PAL.leaf);
+    pc.px(ox + x - 1, oy + 7, petal);
+    pc.px(ox + x + 1, oy + 7, petal);
+    pc.px(ox + x, oy + 6, petal);
+    pc.px(ox + x, oy + 7, PAL.ember);
   }
 }
 

@@ -79,8 +79,43 @@ function generatorArt(pc: PixelCanvas, w: number, h: number, oh: number) {
   pc.rect(0, h + oh - 2, w, 1, PAL.wallBase);
 }
 
+/** Uma planta do canteiro; a espécie varia pela posição (determinístico). */
+function plant(pc: PixelCanvas, x: number, base: number, kind: number, h: number) {
+  switch (kind) {
+    case 0: {
+      // Folhosa em roseta.
+      pc.rect(x - 2, base - 3, 5, 2, PAL.leafDark);
+      pc.rect(x - 1, base - 5, 3, 2, PAL.leaf);
+      pc.px(x - 2, base - 4, PAL.leaf);
+      pc.px(x + 2, base - 4, PAL.leaf);
+      pc.px(x, base - 5, PAL.leafHi);
+      pc.px(x - 1, base - 3, PAL.leafHi);
+      break;
+    }
+    case 1: {
+      // Haste alta com fruto âmbar.
+      pc.rect(x, base - 4 - h, 1, 4 + h, PAL.leafDark);
+      pc.px(x - 1, base - 3 - Math.floor(h / 2), PAL.leaf);
+      pc.px(x + 1, base - 2 - h, PAL.leaf);
+      pc.rect(x, base - 6 - h, 2, 2, PAL.ember);
+      pc.px(x, base - 6 - h, PAL.emberHi);
+      break;
+    }
+    default: {
+      // Broto em leque.
+      pc.px(x, base - 2, PAL.leafDark);
+      pc.px(x - 1, base - 3, PAL.leaf);
+      pc.px(x + 1, base - 3, PAL.leaf);
+      pc.px(x - 2, base - 4 - (h % 2), PAL.leafHi);
+      pc.px(x + 2, base - 4, PAL.leafHi);
+      pc.px(x, base - 4, PAL.leaf);
+      pc.px(x, base - 5, PAL.leafHi);
+    }
+  }
+}
+
 function planterArt(pc: PixelCanvas, w: number, h: number, oh: number) {
-  // Canteiro hidropônico: caixa metálica com painéis, régua de luz e plantas.
+  // Canteiro hidropônico: caixa metálica com painéis, régua de luz, bico de irrigação e plantas variadas.
   const top = oh + 6;
   pc.rect(0, top, w, h - 7, PAL.steelDark);
   pc.rect(0, top, w, 2, PAL.steel);
@@ -90,15 +125,21 @@ function planterArt(pc: PixelCanvas, w: number, h: number, oh: number) {
     pc.px(x + 3, top + 5, PAL.rivet);
     pc.px(x + 9, top + 5, PAL.rivet);
   }
+  // Régua de luz de cultivo, com pontos acesos.
   pc.rect(2, top + h - 12, w - 4, 1, PAL.screenDone);
+  for (let x = 4; x < w - 4; x += 6) pc.px(x, top + h - 12, PAL.growLight);
+  // Bico de irrigação na lateral.
+  pc.rect(w - 4, top + 2, 2, 3, PAL.steelHi);
+  pc.px(w - 3, top + 5, PAL.liquid);
   pc.rect(0, h + oh - 2, w, 1, PAL.wallBase);
+  // Terra com borda úmida.
   pc.rect(2, oh + 4, w - 4, 3, PAL.soil);
-  for (let x = 2; x < w - 2; x += 3) {
-    const tall = (x * 7) % 5;
-    pc.rect(x, oh + 4 - tall - 4, 1, tall + 4, PAL.leaf);
-    pc.px(x - 1, oh + 1 - tall, PAL.leafHi);
-    pc.px(x + 1, oh + 2 - tall, PAL.leaf);
-    if (x % 9 === 2) pc.px(x, oh - tall - 1, '#d39b2a');
+  pc.rect(2, oh + 6, w - 4, 1, PAL.soilShadow);
+  for (let x = 3; x < w - 3; x += 2) if ((x * 5) % 7 === 0) pc.px(x, oh + 5, PAL.soilDot);
+  // Plantas a cada 5 px, alternando espécie e altura.
+  for (let x = 4, i = 0; x < w - 3; x += 5, i++) {
+    const kind = (i * 7 + Math.floor(w / 5)) % 3;
+    plant(pc, x, oh + 5, kind, (i * 3) % 4);
   }
 }
 

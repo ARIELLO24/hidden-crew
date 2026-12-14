@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlayerColorId } from '@hidden-crew/shared';
+import { matchCue } from '../audio/cues';
+import { play } from '../audio/sfx';
 import { createGame } from '../game/createGame';
 import { taskInfo } from '../game/content';
 import type { WorldNet } from '../game/scenes/StationScene';
@@ -111,6 +113,14 @@ export function OnlineView({ intent, onExit }: Props) {
       window.removeEventListener('resize', emitInset);
     };
   }, [inLobby, canCreateGame]);
+
+  // Sons da partida a partir das mudanças de estado.
+  const cueRef = useRef(state);
+  useEffect(() => {
+    const cue = matchCue(cueRef.current, state);
+    if (cue) play(cue);
+    cueRef.current = state;
+  }, [state]);
 
   const task = state.task;
   const modal = !!task || menuOpen || !!state.meeting || (phase === 'FINISHED' && !!state.result);

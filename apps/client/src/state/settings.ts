@@ -5,6 +5,12 @@ export interface Settings {
   interactKey: string;
   /** Reduz animações decorativas e suaviza menos a câmera. */
   reducedMotion: boolean;
+  /** Volume dos efeitos, 0..1. */
+  volume: number;
+  /** Silencia todos os efeitos. */
+  muted: boolean;
+  /** Tutorial do treinamento já concluído ou pulado. */
+  tutorialDone: boolean;
 }
 
 const STORAGE_KEY = 'hidden-crew:settings:v1';
@@ -42,7 +48,7 @@ function systemReducedMotion(): boolean {
 }
 
 function load(): Settings {
-  const defaults: Settings = { interactKey: 'KeyE', reducedMotion: systemReducedMotion() };
+  const defaults: Settings = { interactKey: 'KeyE', reducedMotion: systemReducedMotion(), volume: 0.6, muted: false, tutorialDone: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -53,6 +59,10 @@ function load(): Settings {
           ? parsed.interactKey
           : defaults.interactKey,
       reducedMotion: typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : defaults.reducedMotion,
+      volume:
+        typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1 ? parsed.volume : defaults.volume,
+      muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
+      tutorialDone: typeof parsed.tutorialDone === 'boolean' ? parsed.tutorialDone : defaults.tutorialDone,
     };
   } catch {
     return defaults;

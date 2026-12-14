@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { audit } from './axe';
 import { Bot } from './bots';
 import { trackErrors } from './helpers';
 import { createRoom, waitWorld } from './online';
@@ -61,6 +62,7 @@ test('partida de 4: papel, reunião com frases, votação, resultado e revanche'
     const infBot = bots.find((b) => b.snap!.self.team === 'infiltrator');
     const target = infBot ?? bots[0]!;
     test.info().annotations.push({ type: 'ramo', description: infBot ? 'navegador na tripulação' : 'navegador infiltrado' });
+    await audit(a, 'votação');
     await meeting.locator(`[data-vote="${target.id}"]`).click();
     await expect(a.getByTestId('my-vote')).toContainText(`Seu voto: ${target.name}`);
     await expect(meeting.locator('[data-vote]')).toHaveCount(0);
@@ -89,6 +91,8 @@ test('partida de 4: papel, reunião com frases, votação, resultado e revanche'
     await expect(result).toContainText(infBot ? 'Vitória da tripulação' : 'Vitória dos infiltrados');
     await expect(result.locator('li')).toHaveCount(4);
     await expect(result).toContainText('retirado na votação');
+
+    await audit(a, 'resultado');
 
     // 5. Revanche: nova partida com os conectados, novo sorteio de papéis.
     await result.getByRole('button', { name: 'Revanche' }).click();

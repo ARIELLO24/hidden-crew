@@ -4,10 +4,10 @@ Jogo **original** de dedução social 2D para navegador, ambientado na Estação
 gênero de dedução social, sem copiar personagens, mapas, sons, código ou interfaces de outros jogos. "Hidden Crew" é um
 nome provisório.
 
-> **Estado:** protótipo, etapa 5 de 7. Funcionam o treinamento local (mapa completo e as 3 tarefas) e o multiplayer
-> local: salas por código, lobby, papéis privados sorteados pelo servidor, tarefas validadas no servidor, desativação,
-> campo de visão, sabotagens fictícias, reuniões com frases predefinidas, votação, condições de vitória e revanche.
-> Arte refinada, áudio e tutorial vêm na etapa 6.
+> **Estado:** protótipo, etapa 6 de 7. Funcionam o treinamento local com tutorial (mapa completo e as 3 tarefas) e o
+> multiplayer local: salas por código, lobby, papéis privados sorteados pelo servidor, tarefas validadas no servidor,
+> desativação, campo de visão, sabotagens fictícias, reuniões com frases predefinidas, votação, condições de vitória e
+> revanche. Efeitos sonoros originais sintetizados no navegador. Falta a etapa 7: deploy de demonstração.
 
 ## Executar localmente
 
@@ -56,6 +56,8 @@ pnpm test:e2e       # Playwright em Chromium e Firefox
 | Setas + Enter | Ajustar e travar a onda (frequências) |
 | Esc | Fechar tarefa / pausar / menu da partida |
 
+Volume, silenciar, tecla de interação e redução de movimento ficam em Configurações.
+
 ## Arquitetura
 
 ```
@@ -76,20 +78,23 @@ Playwright 1.66.
 ## Arte
 
 Todo o visual é original e **gerado por código** (tiles, props, tripulantes em 10 cores com emblemas de forma
-distintos e glifos SVG). Nenhum asset de terceiros. Ver [`docs/assets.md`](docs/assets.md).
+distintos e glifos SVG). Os 13 efeitos sonoros são sintetizados em tempo real com Web Audio, sem arquivos de áudio.
+Nenhum asset de terceiros. Ver [`docs/assets.md`](docs/assets.md).
 
 ## Testes
 
-Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 134 testes unitários e de integração (incluindo
-um servidor Socket.IO real) e 27 testes E2E, um deles com Chromium e Firefox na mesma sala e outro com uma partida de
-4 (navegador + 3 bots). Banda medida na etapa 3: ~28 KB/s de download por cliente com 10 jogadores. FPS medido no build de
-produção (etapa 2): ~60 em um notebook com Intel Iris Xe.
+Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 142 testes unitários e de integração (incluindo
+um servidor Socket.IO real) e 37 testes E2E em Chromium e Firefox, um deles com os dois navegadores na mesma sala e
+outro com uma partida de 4 (navegador + 3 bots). Auditoria automática de acessibilidade (axe-core, WCAG 2.1 A/AA) sem
+violações nas telas de menu, treinamento, tarefas, lobby, votação e resultado. Em partida, ~25 KB/s de download por
+cliente com 10 jogadores; ~60 FPS com GPU integrada (Intel Iris Xe), ~44 FPS em renderização por software.
 
 ## Limitações conhecidas
 
 - Online só testado na mesma máquina.
 - Balanceamento (visão, recargas, prazos) é inicial e ainda não foi testado com pessoas.
-- Sem áudio e sem controles de toque; no celular só os menus são utilizáveis.
+- Sem controles de toque; no celular só os menus são utilizáveis.
+- Em máquinas sem aceleração gráfica a partida online fica em ~44 FPS.
 - Sem deploy público. As salas vivem em memória: reiniciar o servidor encerra todas as partidas.
 
 ## Como foi feito

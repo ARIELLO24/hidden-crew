@@ -35,6 +35,21 @@ test('tecla de interação pode ser trocada, recusa tecla reservada e persiste',
   await expect(page.getByRole('button', { name: /Tecla de interação/ })).toContainText('F');
 });
 
+test('volume e silenciar persistem', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  const slider = page.getByRole('slider', { name: 'Volume dos efeitos' });
+  await expect(slider).toHaveValue('60');
+  await slider.fill('30');
+  await page.getByRole('button', { name: 'Testar' }).click();
+  await page.getByRole('checkbox', { name: 'Silenciar' }).check({ force: true });
+  await expect(slider).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await expect(page.getByRole('slider', { name: 'Volume dos efeitos' })).toHaveValue('30');
+  await expect(page.getByRole('checkbox', { name: 'Silenciar' })).toBeChecked();
+});
+
 test('sem overflow horizontal em 375px e 768px', async ({ page }) => {
   for (const width of [375, 768]) {
     await page.setViewportSize({ width, height: 800 });

@@ -23,7 +23,8 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
           tripulantes ativos ou se o desafio de restauração não for resolvido a tempo. No fim, o anfitrião pode pedir revanche.
         </p>
         <p className="note">
-          As três tarefas também podem ser praticadas no treinamento local.
+          As três tarefas também podem ser praticadas no treinamento local, que começa com um tutorial curto. O volume dos
+          efeitos fica em Configurações.
         </p>
 
         <h2>Controles</h2>

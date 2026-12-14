@@ -47,9 +47,10 @@ export function CalibrationTask({ view, reducedMotion, onAction }: Props) {
               disabled={done || order >= 0}
               onClick={() => onAction({ type: 'pick-card', index: i })}
               data-index={i}
-              aria-label={`Cartão ${i + 1}: ${value}${order >= 0 ? ` (escolhido em ${order + 1}º)` : ''}`}
+              // O nome começa pelo texto visível (valor e marca do canto), como pede a WCAG 2.5.3.
+              aria-label={`${value} ${order >= 0 ? `${order + 1}º: escolhido em ${order + 1}º lugar` : `${i + 1}: tecla ${i + 1}`}`}
             >
-              <span className="calib-card__value">{value}</span>
+              <span className="calib-card__value">{value}</span>{' '}
               <span className="calib-card__slot" aria-hidden="true">
                 {order >= 0 ? `${order + 1}º` : i + 1}
               </span>

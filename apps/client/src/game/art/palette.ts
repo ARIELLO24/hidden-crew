@@ -31,6 +31,10 @@ export const PAL = {
 
   soil: '#2a251c',
   soilDot: '#363024',
+  soilShadow: '#1d1a14',
+  stone: '#4a4c4a',
+  stoneHi: '#62645f',
+  growLight: '#c7d9a0',
   moss: '#3c5429',
   mossHi: '#54723a',
 
@@ -57,6 +61,7 @@ export const PAL = {
   crateDark: '#47301f',
   leaf: '#6f8f3a',
   leafHi: '#a2c25a',
+  leafDark: '#4d6a2a',
   glass: '#58808c',
   liquid: '#3f9e8a',
 

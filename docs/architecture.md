@@ -103,5 +103,7 @@ Mensagens privadas extras: `task:state` (tarefa aberta), `meeting:state` (reuni�
 - `StationScene` recebe um `WorldNet` opcional: sem ele é o treinamento local; com ele usa previsão, desenha os
   remotos interpolados com nome, marcadores das tarefas do jogador, sinalizadores, escuridão do raio de visão e
   espectadores translúcidos. A cena só emite intenções (`world:interact`, `world:deactivate`); quem envia é a UI.
+- `audio/`: `sfx.ts` sintetiza os efeitos (Web Audio, só depois de um gesto do jogador) e `cues.ts` decide, por
+  funções puras, qual som tocar a cada mudança de estado.
 - `ui/online/`: HUD da partida, reunião e resultado. `OnlineSession` resume o snapshot para a HUD e só notifica o React
   quando algo visível muda (não a cada tick).

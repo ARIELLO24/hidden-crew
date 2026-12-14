@@ -3,7 +3,8 @@ import { applyTaskAction, startTask, taskView, type AnyTaskSession, type TaskAct
 import { createGame } from '../game/createGame';
 import { STATION, taskInfo } from '../game/content';
 import { EventBus, type GameBus, type GameEvents } from '../state/bus';
-import { keyLabel, useSettings } from '../state/settings';
+import { keyLabel, updateSettings, useSettings } from '../state/settings';
+import { TUTORIAL_STEPS, advanceTutorial } from './tutorial';
 import { TaskPanel } from './tasks/TaskPanel';
 import { Dialog } from './Dialog';
 
@@ -28,6 +29,8 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const [paused, setPaused] = useState(false);
   const [summaryDismissed, setSummaryDismissed] = useState(false);
+  const [tutorial, setTutorial] = useState<number | null>(() => (settings.tutorialDone ? null : 0));
+  const [moved, setMoved] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -70,6 +73,27 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
     },
     [],
   );
+
+  // Tutorial: primeiro movimento detectado pelas teclas; os outros sinais já existem na tela.
+  useEffect(() => {
+    if (moved || tutorial === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) setMoved(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moved, tutorial]);
+  const nearTerminal = !!hint?.available;
+  // Avanço calculado no render (estado derivado; nunca volta atrás).
+  if (tutorial !== null) {
+    const next = advanceTutorial(tutorial, { moved, nearTerminal, taskOpen: !!openTask, tasksDone: done.size });
+    if (next !== tutorial) setTutorial(next);
+  }
+  const endTutorial = useCallback(() => {
+    setTutorial(null);
+    updateSettings({ tutorialDone: true });
+  }, []);
+  const step = tutorial === null ? null : TUTORIAL_STEPS[tutorial];
 
   const allDone = done.size === TRAINING_TASKS.length;
   const showSummary = allDone && !summaryDismissed && !openTask;
@@ -164,6 +188,27 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
             </div>
           )}
 
+          {step && !openTask && !paused && !showSummary && (
+            <aside className="tutorial" aria-label="Tutorial" data-testid="tutorial" data-step={step.id}>
+              <p className="hud__label">
+                Tutorial · {(tutorial ?? 0) + 1}/{TUTORIAL_STEPS.length}
+              </p>
+              <h2 aria-live="polite">{step.title}</h2>
+              <p>{step.body.replace('{key}', keyLabel(settings.interactKey))}</p>
+              <div className="tutorial__actions">
+                {step.done === null ? (
+                  <button type="button" className="btn btn--small btn--primary" onClick={endTutorial}>
+                    Entendi
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--small" onClick={endTutorial}>
+                    Pular tutorial
+                  </button>
+                )}
+              </div>
+            </aside>
+          )}
+
           <p className="hud__controls">
             WASD/setas mover · {keyLabel(settings.interactKey)} usar · Esc pausa
           </p>
@@ -187,6 +232,19 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
             <button type="button" className="btn btn--primary" onClick={() => setPause(false)} autoFocus>
               Continuar
             </button>
+            {tutorial === null && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setTutorial(0);
+                  setMoved(false);
+                  setPause(false);
+                }}
+              >
+                Rever tutorial
+              </button>
+            )}
             <button type="button" className="btn" onClick={onExit}>
               Sair para o menu
             </button>

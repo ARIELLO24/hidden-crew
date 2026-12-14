@@ -11,6 +11,45 @@
 | `pnpm check` | Os quatro acima em sequência. |
 | `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores, contagem de 1,5 s, discussão de 10 s e votação de 15 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
 
+## Resultados registrados — etapa 6 — 2026-12-14
+
+| Verificação | Resultado |
+| --- | --- |
+| `pnpm check` | Código de saída 0. Vitest 14 arquivos, **142/142**: shared 56, client 16 (rede 8, áudio 5, tutorial 3), server 70. Build: app 457 kB (142 kB gzip), CSS 19,7 kB; ganchos de teste ausentes no bundle. |
+| Playwright | **37/37** a frio, 3,4 min (Chromium e Firefox: menu 5, treinamento 8, acessibilidade 3, multiplayer 1, partida 1; mais 1 cruzado). |
+| Acessibilidade automática | `@axe-core/playwright` 4.14.1 com regras WCAG 2.1 A/AA, canvas excluído. **Zero violações** no Chromium e no Firefox em: menu, Como jogar, Configurações, entrada por código, treinamento (HUD + tutorial), as 3 tarefas, pausa, lobby, votação e resultado. A primeira execução achou problemas reais de "nome acessível diferente do texto visível" (WCAG 2.5.3) nos botões de glifo, nos cartões de calibração e no botão Fechar; corrigidos. |
+
+### FPS (build de produção, `vite preview`, 1366×768, andando por 5 s)
+| Cenário | Chromium com GPU (Iris Xe) | Chromium por software (SwiftShader) | Firefox |
+| --- | --- | --- | --- |
+| Treinamento | 60,0 | 58,6 | 59,8 |
+| Partida online de 6 (5 bots andando), campo de visão e escuridão | 58,6 | **43,8** | 58,0 |
+
+Com GPU a meta de ~60 FPS se mantém. Com renderização por software a partida online cai para ~44 FPS; não foi
+investigado a fundo (candidatos: camada de escuridão em tela cheia e textos dos nomes). Registrado como limitação.
+
+### Banda em partida (servidor de produção, bots andando, 10 s)
+| Jogadores | Snapshots/s | Maior snapshot | Jogadores visíveis (média) | Download por cliente | Saída total do servidor |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 20,0 | 1 145 B | 2,3 | 17,0 KB/s | 68 KB/s |
+| 10 | 20,1 | 1 946 B | 5,8 | 25,2 KB/s | 252 KB/s |
+
+Comparado com o lobby da etapa 3 (10 jogadores: 27,6 KB/s), o filtro de visão compensa os campos novos do estado
+privado (papel, tarefas, recargas). Os bots começam juntos no Átrio, então "visíveis" é alto; espalhados pelo mapa cairia.
+
+### O que a etapa 6 acrescenta
+- **Unidades**: receitas de som (duração, faixa de frequência, volume), volume efetivo/silenciar, regras de qual som
+  tocar (tarefa e partida), passos do tutorial (avanço, pular cumpridos, não voltar atrás).
+- **E2E**: tutorial do movimento até a primeira tarefa, sons registrados (`step`, `task-progress`, `task-complete`),
+  não reaparece depois de concluído, "Rever tutorial" na pausa, "Pular tutorial"; volume e silenciar persistem;
+  auditoria axe (`a11y.spec.ts` e dentro de `match.spec.ts`).
+- **Visual manual**: jardim refeito, tutorial no topo central sem cobrir a lista de tarefas, configurações de áudio,
+  cartões de calibração.
+
+### Não verificado na etapa 6
+- Ouvir os sons em alto-falantes reais: o teste confirma que os sons são disparados, não a qualidade. Headless não reproduz áudio.
+- Leitores de tela reais (NVDA); Lighthouse.
+
 ## Resultados registrados — etapa 5 — 2026-12-13
 
 | Verificação | Resultado |
@@ -154,10 +193,10 @@ Meta de 60 FPS atingida nessas condições. Não é garantia para outros hardwar
 jogadores remotos, iluminação e campo de visão.
 
 ## Não verificado ainda
-- Lighthouse/auditoria automática de acessibilidade (axe) — previsto para a etapa 6.
+- Lighthouse (não instalado; a auditoria automática usa axe-core, ver etapa 6).
 - Leitores de tela reais (NVDA/VoiceOver).
 - Navegadores reais com perfis do usuário (apenas Playwright headless).
 - Mobile: apenas o menu foi checado em 375 px; o jogo não tem controles de toque (limitação registrada).
 - Rede real (Wi-Fi/internet, perda de pacote): só testado na mesma máquina.
 - Mais de 2 navegadores reais na mesma sala; 10 jogadores só com bots sem interface.
-- FPS com jogadores remotos não foi medido de novo (o lobby com 2 jogadores parece fluido, mas não há número).
+- FPS em hardware sem GPU com partida online: 44 no Chromium com renderizador por software (ver etapa 6).

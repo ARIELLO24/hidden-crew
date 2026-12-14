@@ -56,8 +56,10 @@ export function Dialog({ title, description, onClose, children, testId }: Props)
       >
         <header className="dialog__header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn btn--ghost btn--small" onClick={onClose} aria-label={`Fechar ${title}`}>
+          <button type="button" className="btn btn--ghost btn--small" onClick={onClose}>
+            {/* Nome acessível começa pelo texto visível (WCAG 2.5.3): "Fechar Esc — título". */}
             Fechar <kbd>Esc</kbd>
+            <span className="sr-only"> — {title}</span>
           </button>
         </header>
         {description && (
