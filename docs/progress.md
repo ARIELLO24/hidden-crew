@@ -12,8 +12,11 @@
 - Servidor com `HOST=0.0.0.0 PORT=10000`: `/health` ok; origem permitida conecta, origem estranha é recusada.
 - `pnpm check`: exit 0, 142/142 testes, build ok. `pnpm test:e2e`: 37/37 em 3.8 min (Chromium e Firefox).
 
+- Cliente publicado na Vercel (CLI, conta do responsável): https://hidden-crew.vercel.app. Verificado: HTTP 200, cabeçalhos de segurança, bundle aponta para `https://hidden-crew-server.onrender.com`, treinamento abre sem erros no Chromium.
+
 ### Pendências
-- Publicar: exige login do responsável na Vercel e no Render (passo a passo em `docs/deploy.md`).
+- Servidor no Render (exige login do responsável). Até lá, o modo online não conecta.
+- A Vercel publica pela CLI; o repositório GitHub ainda não está ligado ao projeto (deploy automático por push).
 - Screenshots reais e vídeo curto no README.
 - Decidir se o repositório no GitHub fica público.
 

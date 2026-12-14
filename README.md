@@ -7,7 +7,7 @@ nome provisório.
 > **Estado:** protótipo, etapa 7 de 7. Funcionam o treinamento local com tutorial (mapa completo e as 3 tarefas) e o
 > multiplayer local: salas por código, lobby, papéis privados sorteados pelo servidor, tarefas validadas no servidor,
 > desativação, campo de visão, sabotagens fictícias, reuniões com frases predefinidas, votação, condições de vitória e
-> revanche. Efeitos sonoros originais sintetizados no navegador. Deploy de demonstração configurado (Vercel + Render), aguardando publicação: ver [docs/deploy.md](docs/deploy.md).
+> revanche. Efeitos sonoros originais sintetizados no navegador. **Demonstração:** https://hidden-crew.vercel.app (o treinamento já funciona; o modo online depende do servidor no Render, ver [docs/deploy.md](docs/deploy.md)).
 
 ## Executar localmente
 
