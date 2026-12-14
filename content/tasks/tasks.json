@@ -11,13 +11,13 @@
     "title": "Ordenar cartões de calibração",
     "description": "Coloque os cartões de calibração em ordem crescente.",
     "minDurationMs": 2000,
-    "implemented": false
+    "implemented": true
   },
   {
     "kind": "frequency-align",
     "title": "Alinhar frequências",
     "description": "Ajuste a onda até coincidir com a frequência de referência.",
     "minDurationMs": 2500,
-    "implemented": false
+    "implemented": true
   }
 ]

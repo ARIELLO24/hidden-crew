@@ -40,7 +40,8 @@ const KIND: Record<ClientEvent, Kind> = {
   'player:input': 'input',
   'player:interact': 'action',
   'task:action': 'action',
-  'meeting:call': 'action',
+  'player:deactivate': 'action',
+  'sabotage:start': 'action',
   'meeting:phrase': 'action',
   'vote:cast': 'action',
 };
@@ -144,6 +145,7 @@ export function attachSocketServer(
       bind(socket, room, playerId);
       socket.emit('room:joined', { code: room.code, playerId, reconnectToken: token, isHost: room.hostId === playerId });
       room.broadcastState();
+      room.welcome(playerId);
     };
 
     const handlers: { [E in ClientEvent]?: (data: ClientPayload<E>, b: (Binding & { room: Room }) | null) => void } = {
@@ -180,6 +182,11 @@ export function attachSocketServer(
       'net:ping': (d) => {
         socket.emit('net:pong', { t: d.t });
       },
+      'player:interact': (d, b) => b && report(b.room.interact(b.playerId, d.targetId)),
+      'task:action': (d, b) => b && report(b.room.taskAction(b.playerId, d.taskId, d.action)),
+      'player:deactivate': (d, b) => b && report(b.room.deactivate(b.playerId, d.targetId)),
+      'sabotage:start': (d, b) => b && report(b.room.sabotage(b.playerId, d.kind)),
+      'meeting:phrase': (d, b) => b && report(b.room.phrase(b.playerId, d.phraseId, d.about)),
       'player:input': (d, b) => {
         if (!b) return;
         const r = b.room.pushInput(b.playerId, d.seq, d.dir);

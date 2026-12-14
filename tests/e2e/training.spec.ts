@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { holdKey, player, solveSymbolTask, standAt, startTraining, trackErrors } from './helpers';
+import { holdKey, player, solveOpenTask, solveSymbolTask, standAt, startTraining, trackErrors } from './helpers';
 
 const TILE = 16;
 // Ponto de pé imediatamente ao sul de um terminal (tile x, y do terminal).
 const southOf = (tx: number, ty: number) => [(tx + 0.5) * TILE, (ty + 1) * TILE + 6] as const;
 // Ponto a oeste (terminal encostado na parede leste).
 const westOf = (tx: number, ty: number) => [tx * TILE - 6, (ty + 0.5) * TILE] as const;
+// Ponto ao norte (terminal encostado na parede sul).
+const northOf = (tx: number, ty: number) => [(tx + 0.5) * TILE, ty * TILE - 4] as const;
 
 test('jogador anda com WASD e setas e para nas paredes', async ({ page }) => {
   const errors = trackErrors(page);
@@ -52,7 +54,7 @@ test('tarefa de símbolos: abre, erra, conclui e marca o terminal', async ({ pag
   await solveSymbolTask(page);
   await expect(dialog).toBeHidden({ timeout: 5000 });
   await expect(page.getByTestId('hud-task-task-energy-symbols')).toHaveClass(/is-done/);
-  await expect(page.getByText('Tarefas 1/3')).toBeVisible();
+  await expect(page.getByText('Tarefas 1/6')).toBeVisible();
 
   // Terminal concluído não oferece mais interação.
   await expect(page.getByTestId('hud-hint')).toBeHidden();
@@ -70,34 +72,40 @@ test('Esc fecha a tarefa sem concluir', async ({ page }) => {
   await expect(page.getByTestId('task-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('task-dialog')).toBeHidden();
-  await expect(page.getByText('Tarefas 0/3')).toBeVisible();
+  await expect(page.getByText('Tarefas 0/6')).toBeVisible();
   // O movimento volta a funcionar.
   const before = await player(page);
   await holdKey(page, 'KeyS', 300);
   expect((await player(page)).y).toBeGreaterThan(before.y);
 });
 
-test('terminal offline mostra aviso e não abre tarefa', async ({ page }) => {
+test('console de ação mostra que só funciona online e não abre nada', async ({ page }) => {
   await startTraining(page);
-  await standAt(page, ...southOf(51, 3));
-  await expect(page.getByTestId('hud-hint')).toContainText('offline');
+  await standAt(page, ...southOf(14, 7));
+  await expect(page.getByTestId('hud-hint')).toContainText('só no modo online');
   await page.keyboard.press('KeyE');
   await expect(page.getByTestId('task-dialog')).toBeHidden();
 });
 
 test('treinamento completo leva ao resumo e de volta ao menu', async ({ page }) => {
+  // Seis minigames seguidos: no Firefox headless sob carga passa de 45 s.
+  test.setTimeout(120_000);
   const errors = trackErrors(page);
   await startTraining(page);
+  // As 6 tarefas: 3 de símbolos, 2 de frequências e 1 de cartões.
   const spots: [number, number][] = [
     [...southOf(13, 3)],
     [...southOf(48, 3)],
+    [...southOf(51, 3)],
+    [...southOf(55, 30)],
     [...westOf(18, 32)],
+    [...northOf(36, 42)],
   ];
   for (const [x, y] of spots) {
     await standAt(page, x, y);
     await expect(page.getByTestId('hud-hint')).toBeVisible();
     await page.keyboard.press('KeyE');
-    await solveSymbolTask(page);
+    await solveOpenTask(page);
     await expect(page.getByTestId('task-dialog')).toBeHidden({ timeout: 5000 });
   }
   const summary = page.getByTestId('summary-dialog');

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GAME_CONFIG } from '@hidden-crew/shared';
+import { GAME_CONFIG, MATCH_CONFIG } from '@hidden-crew/shared';
 
 const int = (min: number, max: number, def: number) => z.coerce.number().int().min(min).max(max).default(def);
 
@@ -15,6 +15,8 @@ const EnvSchema = z
     MIN_PLAYERS_TO_START: int(1, GAME_CONFIG.maxPlayers, GAME_CONFIG.minPlayers),
     RECONNECT_GRACE_MS: int(1_000, 600_000, 30_000),
     COUNTDOWN_MS: int(0, 60_000, 5_000),
+    /** Duração da discussão nas reuniões. */
+    MEETING_MS: int(1_000, 300_000, MATCH_CONFIG.meetingDurationMs),
     ROOM_IDLE_TIMEOUT_MS: int(60_000, 24 * 3_600_000, 30 * 60_000),
     LOG_LEVEL: z.enum(['silent', 'info', 'debug']).default('info'),
   })
@@ -31,6 +33,7 @@ export interface ServerConfig {
   minPlayersToStart: number;
   reconnectGraceMs: number;
   countdownMs: number;
+  meetingMs: number;
   roomIdleTimeoutMs: number;
   logLevel: 'silent' | 'info' | 'debug';
 }
@@ -53,6 +56,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     minPlayersToStart: e.MIN_PLAYERS_TO_START,
     reconnectGraceMs: e.RECONNECT_GRACE_MS,
     countdownMs: e.COUNTDOWN_MS,
+    meetingMs: e.MEETING_MS,
     roomIdleTimeoutMs: e.ROOM_IDLE_TIMEOUT_MS,
     logLevel: e.LOG_LEVEL,
   };

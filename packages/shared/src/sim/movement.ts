@@ -70,10 +70,16 @@ export function applyInputTick(map: CompiledMap, pos: Vec2, dir: InputDir, subst
 }
 
 /** Interativo mais próximo dentro do alcance, ou null. */
-export function nearestInteractable(map: CompiledMap, pos: Vec2, range = GAME_CONFIG.interactRange) {
+export function nearestInteractable(
+  map: CompiledMap,
+  pos: Vec2,
+  range = GAME_CONFIG.interactRange,
+  filter: (it: CompiledMap['interactables'][number]) => boolean = () => true,
+) {
   let best: CompiledMap['interactables'][number] | null = null;
   let bestD = Infinity;
   for (const it of map.interactables) {
+    if (!filter(it)) continue;
     const d = Math.hypot(it.point.x - pos.x, it.point.y - pos.y);
     if (d <= range && d < bestD) {
       best = it;

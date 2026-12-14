@@ -1,19 +1,27 @@
+import tasksJson from '@hidden-crew/content/tasks/tasks.json' with { type: 'json' };
 import {
+  type MatchRules,
   allowsMovement,
   applyInputTick,
+  canSee,
   canTransition,
+  parseTaskCatalog,
   type CompiledMap,
   type InputDir,
   type Phase,
   type PlayerColorId,
+  type SabotageKind,
   type ServerErrorCode,
   type ServerEvent,
   type ServerPayload,
+  type TaskAction,
+  type TaskKind,
   type Vec2,
 } from '@hidden-crew/shared';
 import type { ServerConfig } from '../config.js';
 import { silentLogger, type Logger } from '../logger.js';
 import { canStart, isNameTaken, pickColor } from '../rules/lobby.js';
+import { Match, type EndReason, type MeetingRequest, type Team } from '../rules/match.js';
 import { InputQueue } from '../simulation/inputQueue.js';
 import { generatePlayerId, generateToken, hashToken, tokenMatches } from './ids.js';
 
@@ -44,7 +52,33 @@ export type Result<T = object> = ({ ok: true } & T) | { ok: false; code: ServerE
 
 const fail = (code: ServerErrorCode, message: string) => ({ ok: false as const, code, message });
 
-export type RoomConfig = Pick<ServerConfig, 'maxPlayersPerRoom' | 'minPlayersToStart' | 'reconnectGraceMs' | 'countdownMs'>;
+export type RoomConfig = Pick<
+  ServerConfig,
+  'maxPlayersPerRoom' | 'minPlayersToStart' | 'reconnectGraceMs' | 'countdownMs' | 'meetingMs'
+> & {
+  /** Ajustes de balanceamento (testes usam recargas curtas). */
+  matchRules?: Partial<MatchRules>;
+  /** Aleatoriedade injetável para testes; padrão crypto. */
+  random?: (max: number) => number;
+};
+
+const TASK_CATALOG = parseTaskCatalog(tasksJson);
+const minDurationMs = (kind: TaskKind) => TASK_CATALOG.find((t) => t.kind === kind)?.minDurationMs ?? 0;
+
+/** Limites de frases por reunião (por jogador e no total). */
+const MAX_LINES_PER_PLAYER = 12;
+const MAX_LINES = 80;
+
+interface MeetingState {
+  callerId: string;
+  reason: 'emergency' | 'report';
+  reportedColor: PlayerColorId | null;
+  endsAt: number;
+  lines: { from: string; phraseId: string; about: string | null }[];
+}
+
+type MatchResult = ServerPayload<'match:result'>;
+const IN_GAME: readonly Phase[] = ['PLAYING', 'MEETING', 'VOTING', 'RESOLUTION'];
 
 /**
  * Uma sala: lobby, fases e simulação autoritativa de movimento.
@@ -57,6 +91,9 @@ export class Room {
   phaseEndsAt: number | null = null;
   tick = 0;
   lastActivity: number;
+  match: Match | null = null;
+  meeting: MeetingState | null = null;
+  result: MatchResult | null = null;
   private joinCounter = 0;
 
   constructor(
@@ -134,6 +171,7 @@ export class Room {
 
   removePlayer(playerId: string): void {
     if (!this.players.delete(playerId)) return;
+    this.match?.removePlayer(playerId);
     this.log.info('player.leave', { room: this.code, players: this.players.size });
     this.ensureHost();
     this.broadcastState();
@@ -179,15 +217,88 @@ export class Room {
     return { ok: true };
   }
 
-  /** Anfitrião encerra a partida: PLAYING → FINISHED → LOBBY. */
+  /** Anfitrião encerra a partida (ou volta do resultado): … → FINISHED → LOBBY. */
   returnToLobby(playerId: string): Result {
     if (playerId !== this.hostId) return fail('NOT_HOST', 'Só o anfitrião pode encerrar.');
-    if (this.phase !== 'PLAYING' && this.phase !== 'FINISHED') return fail('WRONG_PHASE', 'Não há partida em andamento.');
-    if (this.phase === 'PLAYING') this.setPhase('FINISHED');
+    if (!IN_GAME.includes(this.phase) && this.phase !== 'FINISHED') return fail('WRONG_PHASE', 'Não há partida em andamento.');
+    if (this.phase !== 'FINISHED') this.setPhase('FINISHED');
     this.setPhase('LOBBY');
-    for (const p of this.players.values()) p.ready = false;
+    this.phaseEndsAt = null;
+    this.match = null;
+    this.meeting = null;
+    this.result = null;
+    for (const p of this.players.values()) {
+      p.ready = false;
+      p.pos = { ...this.spawnPos(p.spawnIndex) };
+    }
     this.broadcastState();
     return { ok: true };
+  }
+
+  // ---------- Partida ----------
+
+  interact(playerId: string, targetId: string): Result {
+    const ctx = this.playing(playerId);
+    if (!ctx.ok) return ctx;
+    const { match, seat } = ctx;
+    const r = match.interact(seat, targetId, this.now());
+    if (!r.ok) return r;
+    if (r.task) this.transport.send(playerId, 'task:state', r.task);
+    if (r.meeting) {
+      if (match.sabotage?.kind === 'restore') return fail('NOT_ALLOWED', 'Restaure a estação antes de convocar uma reunião.');
+      this.startMeeting(r.meeting);
+    }
+    this.touch();
+    return { ok: true };
+  }
+
+  taskAction(playerId: string, taskId: string, action: TaskAction): Result {
+    const ctx = this.playing(playerId);
+    if (!ctx.ok) return ctx;
+    const r = ctx.match.taskAction(playerId, taskId, action, this.now());
+    if (!r.ok) return r;
+    this.transport.send(playerId, 'task:state', r.task);
+    return { ok: true };
+  }
+
+  deactivate(playerId: string, targetId: string): Result {
+    const ctx = this.playing(playerId);
+    if (!ctx.ok) return ctx;
+    const target = this.players.get(targetId);
+    if (!target) return fail('NOT_ALLOWED', 'Ação não permitida.');
+    const r = ctx.match.deactivate(ctx.seat, target, this.now());
+    if (!r.ok) return r;
+    this.log.info('match.deactivate', { room: this.code });
+    return { ok: true };
+  }
+
+  sabotage(playerId: string, kind: SabotageKind): Result {
+    const ctx = this.playing(playerId);
+    if (!ctx.ok) return ctx;
+    const r = ctx.match.startSabotage(playerId, kind, this.now());
+    if (!r.ok) return r;
+    this.log.info('match.sabotage', { room: this.code, kind });
+    return { ok: true };
+  }
+
+  phrase(playerId: string, phraseId: string, about?: string): Result {
+    const m = this.meeting;
+    if (!m || this.phase !== 'MEETING' || !this.match) return fail('WRONG_PHASE', 'Só durante a reunião.');
+    if (!this.match.isActive(playerId)) return fail('NOT_ALLOWED', 'Espectadores não falam na reunião.');
+    if (about !== undefined && !this.players.has(about)) return fail('NOT_ALLOWED', 'Jogador desconhecido.');
+    const mine = m.lines.filter((l) => l.from === playerId).length;
+    if (mine >= MAX_LINES_PER_PLAYER || m.lines.length >= MAX_LINES) return fail('RATE_LIMITED', 'Limite de frases nesta reunião.');
+    m.lines.push({ from: playerId, phraseId, about: about ?? null });
+    this.broadcastMeeting();
+    return { ok: true };
+  }
+
+  /** Reenvia o estado privado depois de (re)entrar: reunião, tarefa aberta e resultado. */
+  welcome(playerId: string): void {
+    if (this.meeting) this.transport.send(playerId, 'meeting:state', this.meetingPayload());
+    const view = this.match?.taskViewOf(playerId);
+    if (view) this.transport.send(playerId, 'task:state', view);
+    if (this.result && this.phase === 'FINISHED') this.transport.send(playerId, 'match:result', this.result);
   }
 
   // ---------- Movimento ----------
@@ -214,10 +325,7 @@ export class Room {
         this.phaseEndsAt = null;
         this.broadcastState();
       } else if (now >= (this.phaseEndsAt ?? now)) {
-        this.setPhase('PLAYING');
-        this.phaseEndsAt = null;
-        for (const p of this.players.values()) p.pos = { ...this.spawnPos(p.spawnIndex) };
-        this.broadcastState();
+        this.beginMatch(now);
       }
     }
 
@@ -235,7 +343,112 @@ export class Room {
         this.updateFacing(p, canMove ? input.dir : { x: 0, y: 0 });
       }
     }
+    if (this.match) this.stepMatch(this.match, now);
     this.sendSnapshots(now);
+  }
+
+  private beginMatch(now: number): void {
+    this.setPhase('PLAYING');
+    this.phaseEndsAt = null;
+    this.result = null;
+    this.meeting = null;
+    for (const p of this.players.values()) p.pos = { ...this.spawnPos(p.spawnIndex) };
+    this.match = new Match(this.map, this.ordered(), now, { minDurationMs, random: this.cfg.random, rules: this.cfg.matchRules });
+    this.log.info('match.start', { room: this.code, players: this.players.size });
+    this.broadcastState();
+  }
+
+  private stepMatch(match: Match, now: number): void {
+    if (this.phase === 'PLAYING') {
+      const r = match.update(this.players, now);
+      for (const c of r.closed) this.transport.send(c.id, 'task:state', c.view);
+    } else if (this.phase === 'MEETING' && now >= (this.phaseEndsAt ?? now)) {
+      // Votação chega na etapa 5: por ora a reunião passa direto ao resultado, sem remoção.
+      this.setPhase('VOTING');
+      this.setPhase('RESOLUTION');
+      this.phaseEndsAt = now + match.rules.resolutionDurationMs;
+      this.broadcastState();
+    } else if (this.phase === 'RESOLUTION' && now >= (this.phaseEndsAt ?? now)) {
+      this.setPhase('PLAYING');
+      this.phaseEndsAt = null;
+      this.meeting = null;
+      match.onMeetingEnd(now);
+      this.broadcastState();
+    }
+    if (!IN_GAME.includes(this.phase)) return;
+    const win = match.checkWin(now);
+    if (win) this.finish(match, win.winner, win.reason);
+  }
+
+  private startMeeting(req: MeetingRequest): void {
+    const match = this.match;
+    if (!match) return;
+    const now = this.now();
+    for (const c of match.onMeetingStart(now)) this.transport.send(c.id, 'task:state', c.view);
+    this.setPhase('MEETING');
+    this.phaseEndsAt = now + this.cfg.meetingMs;
+    for (const p of this.players.values()) {
+      p.pos = { ...this.spawnPos(p.spawnIndex) };
+      p.moving = false;
+    }
+    this.meeting = {
+      callerId: req.callerId,
+      reason: req.reason,
+      reportedColor: req.reason === 'report' ? req.beacon.color : null,
+      endsAt: this.phaseEndsAt,
+      lines: [],
+    };
+    this.log.info('match.meeting', { room: this.code, reason: req.reason });
+    this.broadcastState();
+    this.broadcastMeeting();
+  }
+
+  private finish(match: Match, winner: Team, reason: EndReason): void {
+    this.setPhase('FINISHED');
+    this.phaseEndsAt = null;
+    this.meeting = null;
+    this.result = {
+      winner,
+      reason,
+      roles: [...match.players.values()].map((p) => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        team: p.team,
+        active: p.active,
+        left: p.left,
+      })),
+    };
+    this.log.info('match.end', { room: this.code, winner, reason });
+    for (const p of this.players.values()) if (p.connected) this.transport.send(p.id, 'match:result', this.result);
+    this.broadcastState();
+  }
+
+  private playing(playerId: string): Result<{ match: Match; seat: PlayerState }> {
+    const seat = this.players.get(playerId);
+    if (!seat) return fail('NOT_IN_ROOM', 'Jogador fora da sala.');
+    if (this.phase !== 'PLAYING' || !this.match) return fail('WRONG_PHASE', 'Só durante a partida.');
+    return { ok: true, match: this.match, seat };
+  }
+
+  private meetingPayload(): ServerPayload<'meeting:state'> {
+    const m = this.meeting as MeetingState;
+    return {
+      callerId: m.callerId,
+      reason: m.reason,
+      reportedColor: m.reportedColor,
+      endsAt: m.endsAt,
+      speakers: this.ordered()
+        .filter((p) => this.match?.isActive(p.id))
+        .map((p) => p.id),
+      lines: m.lines,
+    };
+  }
+
+  private broadcastMeeting(): void {
+    if (!this.meeting) return;
+    const payload = this.meetingPayload();
+    for (const p of this.players.values()) if (p.connected) this.transport.send(p.id, 'meeting:state', payload);
   }
 
   // ---------- Mensagens ----------
@@ -263,10 +476,42 @@ export class Room {
     for (const p of this.players.values()) if (p.connected) this.transport.send(p.id, 'room:state', state);
   }
 
-  /** Snapshot por destinatário: estado privado só para o próprio jogador. */
+  /**
+   * Snapshot por destinatário: estado privado só para o próprio jogador e, em jogo, só os
+   * jogadores e sinalizadores que ele enxerga (raio de visão + paredes). Espectadores veem tudo,
+   * mas nunca são vistos por jogadores ativos.
+   */
   snapshotFor(playerId: string, now = this.now()): ServerPayload<'game:snapshot'> | null {
     const self = this.players.get(playerId);
     if (!self) return null;
+    const m = this.phase === 'FINISHED' ? null : this.match;
+    const mp = m?.players.get(playerId);
+    const iAmActive = mp ? mp.active : true;
+    const commsDown = m?.sabotage?.kind === 'comms';
+    const vision = m && this.phase === 'PLAYING' ? m.visionOf(playerId) : Number.MAX_SAFE_INTEGER;
+    const limited = !!m && this.phase === 'PLAYING' && iAmActive;
+
+    const visible = this.ordered()
+      .filter((p) => p.id !== playerId)
+      .filter((p) => {
+        if (!m) return true;
+        const active = m.players.get(p.id)?.active ?? true;
+        if (!active) return !iAmActive;
+        return !limited || canSee(this.map, self.pos, p.pos, vision);
+      })
+      .map((p) => {
+        const ghost = !!m && !iAmActive && !(m.players.get(p.id)?.active ?? true);
+        return { id: p.id, name: p.name, color: p.color, pos: { ...p.pos }, facing: p.facing, moving: p.moving, ...(ghost ? { ghost } : {}) };
+      });
+
+    const beacons =
+      m && this.phase === 'PLAYING'
+        ? [...m.beacons.values()]
+            .filter((b) => !limited || canSee(this.map, self.pos, b.pos, vision))
+            .map((b) => ({ id: b.id, color: b.color, pos: { ...b.pos } }))
+        : [];
+
+    const infiltrator = mp?.team === 'infiltrator';
     return {
       tick: this.tick,
       serverTime: now,
@@ -274,16 +519,22 @@ export class Room {
       phaseEndsAt: this.phaseEndsAt,
       self: {
         id: self.id,
-        team: null,
+        team: mp?.team ?? null,
+        allies: m ? m.alliesOf(playerId) : [],
         pos: { ...self.pos },
         ackSeq: self.inputs.lastProcessedSeq,
-        active: true,
-        tasks: [],
+        active: iAmActive,
+        tasks: !mp ? [] : commsDown ? null : mp.tasks.map((t) => ({ ...t })),
+        openTask: mp?.open?.session.taskId ?? null,
+        vision,
+        deactivateReadyAt: infiltrator && mp ? mp.deactivateReadyAt : null,
+        sabotageReadyAt: infiltrator && m ? m.sabotageReadyAt : null,
+        emergencyLeft: mp?.emergencyLeft ?? 0,
       },
-      visible: this.ordered()
-        .filter((p) => p.id !== playerId)
-        .map((p) => ({ id: p.id, name: p.name, color: p.color, pos: { ...p.pos }, facing: p.facing, moving: p.moving })),
-      crewTaskProgress: 0,
+      visible,
+      beacons,
+      sabotage: m?.sabotage ? { kind: m.sabotage.kind, endsAt: m.sabotage.endsAt, held: [...m.sabotage.held.keys()] } : null,
+      crewTaskProgress: !m ? 0 : commsDown ? null : m.crewProgress(),
     };
   }
 
@@ -308,6 +559,7 @@ export class Room {
     for (const p of [...this.players.values()]) {
       if (!p.connected && p.disconnectedAt !== null && now - p.disconnectedAt >= this.cfg.reconnectGraceMs) {
         this.players.delete(p.id);
+        this.match?.removePlayer(p.id);
         changed = true;
         this.log.info('player.expired', { room: this.code });
       }

@@ -39,7 +39,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:3001/health',
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
-      env: { MIN_PLAYERS_TO_START: '2', COUNTDOWN_MS: '1500', LOG_LEVEL: 'silent' },
+      env: { MIN_PLAYERS_TO_START: '2', COUNTDOWN_MS: '1500', MEETING_MS: '10000', LOG_LEVEL: 'silent' },
     },
   ],
 });

@@ -1,6 +1,44 @@
 # Progresso
 
-## Estado atual — 2026-12-13 — Etapa 3 concluída (aguardando revisão e autorização de commit)
+## Estado atual — 2026-12-13 — Etapa 4 concluída (aguardando revisão e autorização de commit)
+
+Branch `etapa-4-papeis` (a partir de `master` = `f686977`, etapa 3 já integrada).
+
+### Concluído
+- Papéis privados sorteados no servidor (1 ou 2 infiltrados); infiltrados conhecem os aliados.
+- Tarefas validadas no servidor com o motor compartilhado; os 3 minigames jogáveis online e no treinamento.
+- Desativação não gráfica com sinalizador; espectadores.
+- Campo de visão filtrado no servidor e escuridão radial no cliente.
+- Sabotagens fictícias: iluminação, comunicação e restauração em dupla com prazo.
+- Reuniões por relato ou emergência, com frases predefinidas (só jogadores ativos).
+- Condições de vitória em ordem fixa e tela de resultado com papéis revelados; anfitrião volta ao lobby.
+- HUD por papel, revelação do papel, menu da partida (Esc), "Como jogar" atualizado.
+
+### Arquivos alterados/criados
+`packages/shared/src/{tasks/{calibrationOrder,frequencyAlign,actions,engine,session}.ts,sim/{vision,map,movement}.ts,config/index.ts,protocol/*,index.ts}`,
+`packages/shared/test/{tasks,vision,protocol}.test.ts`, `content/maps/station.json` (5 consoles), `content/tasks/tasks.json`,
+`apps/server/src/{rules/match.ts,rooms/{Room,RoomManager}.ts,config.ts,network/socketServer.ts}`,
+`apps/server/test/{match,integration,room,helpers}*`, `apps/client/src/{game/{textures.ts,scenes/StationScene.ts},state/{bus,settings}.ts,network/OnlineSession.ts}`,
+`apps/client/src/ui/{labels.ts,online/*,tasks/*,TrainingView,OnlineView,LobbyPanel,HowToPlay,MainMenu}.tsx`, `apps/client/src/styles.css`,
+`tests/e2e/{bots,match.spec,helpers,training.spec,crossbrowser.spec}.ts`, `playwright.config.ts`, `.env.example`, `docs/**`, `README.md`.
+
+### Resultados reais
+Ver `docs/testing.md`: `pnpm check` com saída 0 (120 testes unitários/integração, build OK) e 27/27 E2E.
+
+### Pendências conhecidas
+- Commit da etapa 4 no branch `etapa-4-papeis` aguardando autorização.
+- Votação: a fase VOTING existe mas termina na hora, sem remover ninguém (etapa 5).
+- Reconexão durante a reunião reenvia o estado, mas falta teste de desconexão durante votação (etapa 5).
+- Balanceamento (raios, recargas, prazos) é inicial e não foi testado com pessoas.
+- Banda e FPS não foram medidos de novo com campo de visão e escuridão.
+- Derrubar sessão duplicada segue sem teste automatizado.
+
+### Próximo passo
+Etapa 5: votação (empate, abstenção, desconexão), remoção por voto como condição de vitória, revanche e testes de
+reconexão durante reunião/votação.
+
+## Etapa 3 — 2026-12-13
+
 
 ### Concluído
 - `apps/server`: Node + Socket.IO autoritativo, `/health`, configuração por ambiente validada, logs JSON sem segredos.
@@ -25,7 +63,7 @@
 Ver `docs/testing.md`: lint e typecheck limpos, 84 unidades, build OK, 25/25 E2E (duas execuções completas seguidas).
 
 ### Pendências conhecidas
-- Commit da etapa 3 no branch `etapa-3-multiplayer` aguardando autorização.
+- (Resolvido) Commit `f686977`, integrado ao `master`.
 - Papéis, tarefas online, sabotagens, reuniões e votação: etapas 4–5.
 - Derrubar sessão duplicada (mesmo token em outra conexão) está implementado mas sem teste automatizado.
 - Snapshots enviam todos os jogadores (sem campo de visão ainda); posições sem arredondamento (até 1,5 KB por

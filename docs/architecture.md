@@ -68,7 +68,9 @@ encontrado nos testes E2E, ver `decisions.md` D-009).
                                         visible: outros jogadores           cor, posição
  room:state (lobby) ◄──────────── a cada mudança de jogadores/fase ──────────► room:state
 ```
-\* `team` é sempre `null` nesta etapa; papéis chegam na etapa 4 e só aparecem em `self`.
+\* `team`, aliados, tarefas e recargas só aparecem em `self`. `visible` e `beacons` passam pelo filtro de visão.
+Mensagens privadas extras: `task:state` (tarefa aberta), `meeting:state` (reunião, para todos) e `match:result`
+(fim, com papéis revelados).
 
 ### Servidor
 - `app.ts`: servidor HTTP com `GET /health` (status, uptime, salas, jogadores) e Socket.IO anexado.
@@ -77,8 +79,11 @@ encontrado nos testes E2E, ver `decisions.md` D-009).
   após 40 em 10 s), eventos desconhecidos tratados como violação.
 - `rooms/RoomManager.ts`: criação com código único (alfabeto sem caracteres ambíguos), limite de salas, limpeza de
   salas vazias ou ociosas.
-- `rooms/Room.ts`: lobby (nomes únicos, cores, pronto, anfitrião com migração), fases `LOBBY → COUNTDOWN → PLAYING →
-  FINISHED → LOBBY` validadas por `canTransition`, reconexão e `step()` por tick.
+- `rooms/Room.ts`: lobby (nomes únicos, cores, pronto, anfitrião com migração), fases validadas por `canTransition`
+  (incluindo reunião → resolução → jogo e fim), reconexão (`welcome` reenvia reunião, tarefa aberta e resultado),
+  snapshots por destinatário com campo de visão e `step()` por tick.
+- `rules/match.ts`: estado secreto da partida (papéis, tarefas e sessões abertas, desativações, sinalizadores,
+  sabotagens, reuniões de emergência) e a checagem de vitória em ordem fixa. Sem sockets nem fases.
 - `simulation/tickLoop.ts`: laço de passo fixo com recuperação (até 5 ticks atrasados). `setInterval(50)` no
   Windows rendia 16,1 ticks/s e fazia a fila de entradas crescer (ver D-014).
 - Configuração por ambiente validada com Zod (`config.ts`); `.env` opcional na raiz (`.env.example`).
@@ -94,5 +99,8 @@ encontrado nos testes E2E, ver `decisions.md` D-009).
 - `network/OnlineSession.ts`: conexão, entrada (criar/entrar/retomar), estado para React via
   `useSyncExternalStore`, `net:ping` a cada 2 s para latência, estimativa do relógio do servidor.
 - `network/prediction.ts` e `interpolation.ts`: puros e testados no Node.
-- `StationScene` recebe um `WorldNet` opcional: sem ele é o treinamento local; com ele usa previsão e desenha os
-  remotos interpolados com nome. A câmera desloca o centro para a área não coberta pelo painel da sala.
+- `StationScene` recebe um `WorldNet` opcional: sem ele é o treinamento local; com ele usa previsão, desenha os
+  remotos interpolados com nome, marcadores das tarefas do jogador, sinalizadores, escuridão do raio de visão e
+  espectadores translúcidos. A cena só emite intenções (`world:interact`, `world:deactivate`); quem envia é a UI.
+- `ui/online/`: HUD da partida, reunião e resultado. `OnlineSession` resume o snapshot para a HUD e só notifica o React
+  quando algo visível muda (não a cada tick).

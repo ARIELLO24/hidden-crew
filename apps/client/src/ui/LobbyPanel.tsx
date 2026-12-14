@@ -140,19 +140,6 @@ export function LobbyPanel({ session, state, onLeave }: Props) {
         </>
       )}
 
-      {lobby.phase === 'PLAYING' && (
-        <section className="lobby__actions">
-          <p className="lobby__hint" role="status">
-            Partida em andamento. Papéis, tarefas e reuniões online chegam nas próximas etapas.
-          </p>
-          {isHost && (
-            <button type="button" className="btn" onClick={() => session.returnToLobby()}>
-              Encerrar partida
-            </button>
-          )}
-        </section>
-      )}
-
       <footer className="lobby__footer">
         <span className="lobby__net">{state.rttMs !== null ? `latência ${state.rttMs} ms` : 'medindo latência…'}</span>
         <button type="button" className="btn btn--ghost btn--small" onClick={onLeave}>

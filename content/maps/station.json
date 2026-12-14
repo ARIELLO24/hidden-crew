@@ -56,7 +56,11 @@
 
     { "rect": { "x": 26, "y": 40, "w": 2, "h": 2 }, "kind": "crate" },
     { "rect": { "x": 36, "y": 36, "w": 2, "h": 1 }, "kind": "pipe" },
-    { "rect": { "x": 36, "y": 42, "w": 1, "h": 1 }, "kind": "console" }
+    { "rect": { "x": 36, "y": 42, "w": 1, "h": 1 }, "kind": "console" },
+    { "rect": { "x": 14, "y": 7, "w": 1, "h": 1 }, "kind": "console" },
+    { "rect": { "x": 53, "y": 3, "w": 1, "h": 1 }, "kind": "console" },
+    { "rect": { "x": 52, "y": 39, "w": 1, "h": 1 }, "kind": "console" },
+    { "rect": { "x": 31, "y": 42, "w": 1, "h": 1 }, "kind": "console" }
   ],
   "doors": [
     { "id": "door-energy-atrium", "rect": { "x": 17, "y": 7, "w": 1, "h": 3 }, "between": ["energy", "atrium"] },
@@ -75,6 +79,11 @@
     { "id": "task-comms-frequency", "kind": "task", "task": "frequency-align", "tile": { "x": 51, "y": 3 }, "room": "comms" },
     { "id": "task-lab-calibration", "kind": "task", "task": "calibration-order", "tile": { "x": 55, "y": 30 }, "room": "lab" },
     { "id": "task-garden-symbols", "kind": "task", "task": "symbol-match", "tile": { "x": 18, "y": 32 }, "room": "garden" },
-    { "id": "task-maintenance-frequency", "kind": "task", "task": "frequency-align", "tile": { "x": 36, "y": 42 }, "room": "maintenance" }
+    { "id": "task-maintenance-frequency", "kind": "task", "task": "frequency-align", "tile": { "x": 36, "y": 42 }, "room": "maintenance" },
+    { "id": "console-meeting", "kind": "console", "action": "meeting", "tile": { "x": 31, "y": 22 }, "room": "atrium" },
+    { "id": "console-lights", "kind": "console", "action": "fix-lights", "tile": { "x": 14, "y": 7 }, "room": "energy" },
+    { "id": "console-comms", "kind": "console", "action": "fix-comms", "tile": { "x": 53, "y": 3 }, "room": "comms" },
+    { "id": "console-restore-lab", "kind": "console", "action": "restore", "tile": { "x": 52, "y": 39 }, "room": "lab" },
+    { "id": "console-restore-maintenance", "kind": "console", "action": "restore", "tile": { "x": 31, "y": 42 }, "room": "maintenance" }
   ]
 }

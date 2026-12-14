@@ -13,6 +13,9 @@ const TilePointSchema = z.object({ x: z.number().int().nonnegative(), y: z.numbe
 
 export const FLOOR_KINDS = ['plate', 'grate', 'garden', 'lab', 'hazard'] as const;
 export type FloorKind = (typeof FLOOR_KINDS)[number];
+/** Consoles de ação (não são tarefas): reunião e reparos de sabotagem. */
+export const CONSOLE_ACTIONS = ['meeting', 'fix-lights', 'fix-comms', 'restore'] as const;
+export type ConsoleAction = (typeof CONSOLE_ACTIONS)[number];
 export const PROP_KINDS = ['console', 'crate', 'planter', 'pipe', 'tank', 'bench', 'antenna', 'generator'] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
@@ -43,13 +46,22 @@ export const MapDefinitionSchema = z.object({
   ),
   spawns: z.array(TilePointSchema).min(1),
   interactables: z.array(
-    z.object({
-      id: z.string().min(1),
-      kind: z.literal('task'),
-      task: z.enum(TASK_KINDS),
-      tile: TilePointSchema,
-      room: z.string().min(1),
-    }),
+    z.discriminatedUnion('kind', [
+      z.object({
+        id: z.string().min(1),
+        kind: z.literal('task'),
+        task: z.enum(TASK_KINDS),
+        tile: TilePointSchema,
+        room: z.string().min(1),
+      }),
+      z.object({
+        id: z.string().min(1),
+        kind: z.literal('console'),
+        action: z.enum(CONSOLE_ACTIONS),
+        tile: TilePointSchema,
+        room: z.string().min(1),
+      }),
+    ]),
   ),
 });
 
@@ -58,14 +70,16 @@ export type MapDefinition = z.infer<typeof MapDefinitionSchema>;
 export const Cell = { Void: 0, Floor: 1, Wall: 2, Prop: 3 } as const;
 export type Cell = (typeof Cell)[keyof typeof Cell];
 
-export interface Interactable {
+interface InteractableBase {
   id: string;
-  task: MapDefinition['interactables'][number]['task'];
   room: string;
   tile: Vec2;
   /** Ponto de interação em pixels de mundo (centro do tile). */
   point: Vec2;
 }
+export type TaskInteractable = InteractableBase & { kind: 'task'; task: (typeof TASK_KINDS)[number] };
+export type ConsoleInteractable = InteractableBase & { kind: 'console'; action: ConsoleAction };
+export type Interactable = TaskInteractable | ConsoleInteractable;
 
 export interface CompiledMap {
   id: string;
@@ -191,13 +205,8 @@ export function compileMap(input: unknown): CompiledMap {
     if (!roomIds.has(it.room)) problems.push(`interativo ${it.id} em sala inexistente ${it.room}`);
     if (it.tile.x >= width || it.tile.y >= height || cells[idx(def, it.tile.x, it.tile.y)] !== Cell.Prop)
       problems.push(`interativo ${it.id} precisa estar sobre um obstáculo (terminal)`);
-    interactables.push({
-      id: it.id,
-      task: it.task,
-      room: it.room,
-      tile: { ...it.tile },
-      point: tileCenter(it.tile),
-    });
+    const base = { id: it.id, room: it.room, tile: { ...it.tile }, point: tileCenter(it.tile) };
+    interactables.push(it.kind === 'task' ? { ...base, kind: 'task', task: it.task } : { ...base, kind: 'console', action: it.action });
   }
 
   if (problems.length) throw new MapValidationError(problems);

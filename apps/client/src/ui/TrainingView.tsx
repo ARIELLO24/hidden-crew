@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TaskKind } from '@hidden-crew/shared';
+import { applyTaskAction, startTask, taskView, type AnyTaskSession, type TaskAction, type TaskKind } from '@hidden-crew/shared';
 import { createGame } from '../game/createGame';
 import { STATION, taskInfo } from '../game/content';
 import { EventBus, type GameBus, type GameEvents } from '../state/bus';
 import { keyLabel, useSettings } from '../state/settings';
-import { SymbolMatchTask } from './tasks/SymbolMatchTask';
+import { TaskPanel } from './tasks/TaskPanel';
 import { Dialog } from './Dialog';
 
 interface OpenTask {
   interactableId: string;
   kind: TaskKind;
-  seed: number;
+  session: AnyTaskSession;
 }
 
-/** Tarefas que contam no treinamento: apenas as já implementadas. */
-const TRAINING_TASKS = STATION.interactables.filter((i) => taskInfo(i.task).implemented);
+/** Tarefas do treinamento: todos os terminais de tarefa (consoles de ação só funcionam online). */
+const TRAINING_TASKS = STATION.interactables.flatMap((i) => (i.kind === 'task' ? [i] : []));
 
 export function TrainingView({ onExit }: { onExit: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
       bus.on('world:room', ({ roomName }) => setRoom(roomName)),
       bus.on('world:hint', setHint),
       bus.on('world:task-open', ({ interactableId, kind }) =>
-        setOpenTask({ interactableId, kind, seed: Math.floor(Math.random() * 2 ** 31) }),
+        setOpenTask({ interactableId, kind, session: startTask(kind, interactableId, Math.floor(Math.random() * 2 ** 31), performance.now()) }),
       ),
     ];
     return () => {
@@ -93,7 +93,18 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [openTask, paused, showSummary, closeTask, setPause]);
 
-  const completeOpenTask = useCallback(() => closeTask(true), [closeTask]);
+  const onTaskAction = useCallback(
+    (a: TaskAction) => setOpenTask((t) => (t ? { ...t, session: applyTaskAction(t.session, a, performance.now()) } : t)),
+    [],
+  );
+
+  // Tarefa concluída fecha sozinha depois de um instante de confirmação.
+  const completed = openTask?.session.status === 'completed';
+  useEffect(() => {
+    if (!completed) return;
+    const t = window.setTimeout(() => closeTask(true), settings.reducedMotion ? 400 : 900);
+    return () => window.clearTimeout(t);
+  }, [completed, closeTask, settings.reducedMotion]);
 
   return (
     <div className="training">
@@ -146,7 +157,9 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
                   <kbd>{keyLabel(settings.interactKey)}</kbd> {hint.title}
                 </>
               ) : (
-                <>Terminal offline · {hint.title} (em desenvolvimento)</>
+                <>
+                  {hint.title} · {hint.note ?? 'indisponível'}
+                </>
               )}
             </div>
           )}
@@ -164,14 +177,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
           onClose={() => closeTask(false)}
           testId="task-dialog"
         >
-          {openTask.kind === 'symbol-match' && (
-            <SymbolMatchTask
-              taskId={openTask.interactableId}
-              seed={openTask.seed}
-              reducedMotion={settings.reducedMotion}
-              onComplete={completeOpenTask}
-            />
-          )}
+          <TaskPanel view={taskView(openTask.session)} reducedMotion={settings.reducedMotion} onAction={onTaskAction} />
         </Dialog>
       )}
 

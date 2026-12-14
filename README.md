@@ -4,9 +4,10 @@ Jogo **original** de dedução social 2D para navegador, ambientado na Estação
 gênero de dedução social, sem copiar personagens, mapas, sons, código ou interfaces de outros jogos. "Hidden Crew" é um
 nome provisório.
 
-> **Estado:** protótipo, etapa 3 de 7. Funcionam o treinamento local (mapa completo, movimento, colisões, câmera e a
-> tarefa "Combinar símbolos") e o multiplayer local: salas por código, lobby com cores e pronto, início de partida e
-> movimento sincronizado com servidor autoritativo. Papéis, tarefas online, reuniões e votação vêm nas etapas 4–5.
+> **Estado:** protótipo, etapa 4 de 7. Funcionam o treinamento local (mapa completo e as 3 tarefas) e o multiplayer
+> local: salas por código, lobby, papéis privados sorteados pelo servidor, tarefas validadas no servidor, desativação,
+> campo de visão, sabotagens fictícias, reuniões com frases predefinidas e condições de vitória. Votação e revanche vêm
+> na etapa 5.
 
 ## Executar localmente
 
@@ -27,7 +28,8 @@ Configuração opcional: copie `.env.example` para `.env` na raiz. Variáveis pr
 | --- | --- | --- |
 | `PORT` / `HOST` | `3001` / `127.0.0.1` | Servidor de jogo |
 | `ALLOWED_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | Origens aceitas no handshake (lista separada por vírgula) |
-| `MIN_PLAYERS_TO_START` | `4` | Use `2` para testar com dois navegadores |
+| `MIN_PLAYERS_TO_START` | `4` | Use `2` para testar com dois navegadores (com 2, a partida termina na hora por paridade) |
+| `MEETING_MS` | `30000` | Duração da discussão nas reuniões |
 | `MAX_ROOMS`, `MAX_PLAYERS_PER_ROOM` | `50`, `10` | Limites |
 | `VITE_SERVER_URL` | `http://127.0.0.1:3001` | URL do servidor usada pelo cliente |
 
@@ -48,8 +50,11 @@ pnpm test:e2e       # Playwright em Chromium e Firefox
 | --- | --- |
 | WASD ou setas | Mover |
 | E (configurável) | Usar terminal |
-| 1–8 | Teclado de glifos na tarefa |
-| Esc | Fechar tarefa / pausar |
+| Q | Desativar (só infiltrados, alvo próximo) |
+| 1–8 | Teclado de glifos (combinar símbolos) |
+| 1–5 | Cartões (calibração) |
+| Setas + Enter | Ajustar e travar a onda (frequências) |
+| Esc | Fechar tarefa / pausar / menu da partida |
 
 ## Arquitetura
 
@@ -75,13 +80,15 @@ distintos e glifos SVG). Nenhum asset de terceiros. Ver [`docs/assets.md`](docs/
 
 ## Testes
 
-Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 84 testes unitários e de integração (incluindo
-um servidor Socket.IO real) e 25 testes E2E, um deles com Chromium e Firefox na mesma sala. Banda medida: ~28 KB/s de
-download por cliente com 10 jogadores. FPS medido no build de produção (etapa 2): ~60 em um notebook com Intel Iris Xe.
+Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 120 testes unitários e de integração (incluindo
+um servidor Socket.IO real) e 27 testes E2E, um deles com Chromium e Firefox na mesma sala e outro com uma partida de
+4 (navegador + 3 bots). Banda medida na etapa 3: ~28 KB/s de download por cliente com 10 jogadores. FPS medido no build de
+produção (etapa 2): ~60 em um notebook com Intel Iris Xe.
 
 ## Limitações conhecidas
 
-- Sem papéis, tarefas online, reuniões e votação ainda (etapas 4–5). Online só testado na mesma máquina.
+- Sem votação nem revanche ainda (etapa 5); a reunião termina sem remover ninguém. Online só testado na mesma máquina.
+- Balanceamento (visão, recargas, prazos) é inicial e ainda não foi testado com pessoas.
 - Sem áudio e sem controles de toque; no celular só os menus são utilizáveis.
 - Sem deploy público. As salas vivem em memória: reiniciar o servidor encerra todas as partidas.
 

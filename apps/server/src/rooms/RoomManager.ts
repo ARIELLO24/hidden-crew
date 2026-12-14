@@ -2,12 +2,9 @@ import type { CompiledMap, PlayerColorId } from '@hidden-crew/shared';
 import type { ServerConfig } from '../config.js';
 import { silentLogger, type Logger } from '../logger.js';
 import { generateRoomCode } from './ids.js';
-import { Room, type PlayerState, type Result, type RoomTransport } from './Room.js';
+import { Room, type PlayerState, type Result, type RoomConfig, type RoomTransport } from './Room.js';
 
-export type ManagerConfig = Pick<
-  ServerConfig,
-  'maxRooms' | 'maxPlayersPerRoom' | 'minPlayersToStart' | 'reconnectGraceMs' | 'countdownMs' | 'roomIdleTimeoutMs'
->;
+export type ManagerConfig = Pick<ServerConfig, 'maxRooms' | 'roomIdleTimeoutMs'> & RoomConfig;
 
 type Joined = Result<{ room: Room; player: PlayerState; token: string }>;
 

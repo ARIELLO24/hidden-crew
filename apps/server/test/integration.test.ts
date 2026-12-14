@@ -136,6 +136,42 @@ describe('servidor real', () => {
     await next(b, 'room:state', (st) => st.phase === 'PLAYING');
   });
 
+  it('partida com 3: papel privado por destinatário; ações novas passam pela validação e pelas regras', async () => {
+    const { s: a, joined: ja } = await createRoom();
+    const others = ['Bia', 'Caio'].map((name) => {
+      const c = connect();
+      c.emit('room:join', { code: ja.code, name });
+      return c;
+    });
+    await Promise.all(others.map((c) => next(c, 'room:joined')));
+    const all = [a, ...others];
+    all.forEach((c) => c.emit('lobby:ready', { ready: true }));
+    await next(a, 'room:state', (st) => st.players.length === 3 && st.players.every((p) => p.ready));
+    a.emit('lobby:start', {});
+    const snaps = await Promise.all(all.map((c) => next(c, 'game:snapshot', (x) => x.phase === 'PLAYING' && x.self.team !== null)));
+    const teams = snaps.map((x) => x.self.team);
+    expect(teams.filter((t) => t === 'infiltrator')).toHaveLength(1);
+    for (const x of snaps) {
+      // Nenhum snapshot traz o papel de outro jogador.
+      expect(JSON.stringify(x.visible)).not.toMatch(/crew|infiltrator/);
+      expect(ServerMessages['game:snapshot'].safeParse(x).success).toBe(true);
+    }
+    const crewIdx = teams.indexOf('crew');
+    const crew = all[crewIdx]!;
+    const expectError = async (send: () => void, code: string) => {
+      const err = next(crew, 'game:error');
+      send();
+      expect((await err).code).toBe(code);
+    };
+    await expectError(() => crew.emit('sabotage:start', { seq: 1, kind: 'lights' }), 'NOT_ALLOWED');
+    await expectError(() => crew.emit('player:interact', { seq: 2, targetId: 'task-lab-calibration' }), 'OUT_OF_RANGE');
+    await expectError(() => crew.emit('task:action', { seq: 3, taskId: 'task-lab-calibration', action: { type: 'lock' } }), 'NOT_ALLOWED');
+    await expectError(() => crew.emit('meeting:phrase', { seq: 4, phraseId: 'agree' }), 'WRONG_PHASE');
+    await expectError(() => crew.emit('player:deactivate', { seq: 5, targetId: snaps[(crewIdx + 1) % 3]!.self.id }), 'NOT_ALLOWED');
+    // Campos forjados continuam recusados pelo schema.
+    await expectError(() => crew.emit('task:action', { seq: 6, taskId: 'x', action: { type: 'lock', done: true } }), 'INVALID_MESSAGE');
+  });
+
   it('reconecta com token após queda e mantém id e posição', async () => {
     const { s: a, joined } = await createRoom();
     for (let seq = 1; seq <= 4; seq++) a.emit('player:input', { seq, dir: { x: 1, y: 0 } });

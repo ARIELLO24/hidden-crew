@@ -1,4 +1,5 @@
 import { createRng, shuffle } from '../sim/rng.js';
+import type { TaskKind } from './kinds.js';
 import type { TaskSession } from './session.js';
 
 /** Glifos originais do painel de símbolos. Desenho em apps/client/src/ui/tasks/glyphs.tsx. */
@@ -20,7 +21,7 @@ export interface SymbolMatchProgress {
   feedback: 'none' | 'correct' | 'wrong';
 }
 
-export type SymbolMatchSession = TaskSession<SymbolMatchPuzzle, SymbolMatchProgress>;
+export type SymbolMatchSession = TaskSession<SymbolMatchPuzzle, SymbolMatchProgress, 'symbol-match'>;
 
 export function generateSymbolMatch(seed: number): SymbolMatchPuzzle {
   const rng = createRng(seed);
@@ -56,7 +57,7 @@ export function pressGlyph(session: SymbolMatchSession, glyph: GlyphId, now: num
   return { ...session, progress: { entered, feedback: 'correct' } };
 }
 
-export function cancelTask<T extends TaskSession<unknown, unknown>>(session: T): T {
+export function cancelTask<T extends TaskSession<unknown, unknown, TaskKind>>(session: T): T {
   return session.status === 'active' ? { ...session, status: 'cancelled' } : session;
 }
 

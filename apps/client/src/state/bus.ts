@@ -5,8 +5,15 @@ export interface GameEvents {
   /** Mundo → UI */
   'world:ready': { mapName: string };
   'world:room': { roomName: string | null };
-  'world:hint': { interactableId: string; title: string; available: boolean } | null;
+  /** Alvo de interação mais próximo. `note` explica por que está indisponível. */
+  'world:hint': { interactableId: string; title: string; available: boolean; note?: string } | null;
+  /** Treinamento: abre o minigame localmente. */
   'world:task-open': { interactableId: string; kind: TaskKind };
+  /** Online: pedido de interação (terminal, console ou sinalizador), enviado ao servidor. */
+  'world:interact': { targetId: string };
+  /** Online (infiltrado): jogador ao alcance para desativar, e o pedido em si. */
+  'world:target': { id: string; name: string } | null;
+  'world:deactivate': { targetId: string };
   /** UI → mundo */
   'ui:task-closed': { interactableId: string; completed: boolean };
   'ui:input-lock': { locked: boolean };

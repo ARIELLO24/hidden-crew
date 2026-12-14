@@ -45,7 +45,8 @@ test('dois navegadores (Chromium + Firefox): sala, sincronia, início, recarga e
     await expect.poll(() => a.evaluate(() => window.__hiddenCrew!.remotes()[0]!.color)).toBe('cobalt');
     await expect(a.getByRole('button', { name: 'Cobalto (em uso)' })).toBeDisabled();
 
-    // 4. Pronto + iniciar → contagem → partida; encerrar volta ao lobby.
+    // 4. Pronto + iniciar → contagem → partida. Com 2 jogadores é 1 contra 1: o infiltrado vence na hora
+    //    (paridade), e os dois veem o resultado com os papéis revelados. O anfitrião volta ao lobby.
     const start = a.getByRole('button', { name: 'Iniciar partida' });
     await expect(start).toBeDisabled();
     await a.getByRole('button', { name: 'Estou pronto' }).click();
@@ -53,10 +54,15 @@ test('dois navegadores (Chromium + Firefox): sala, sincronia, início, recarga e
     await expect(start).toBeEnabled();
     await start.click();
     await expect(b.getByText(/A partida começa em/)).toBeVisible();
-    await expect(a.getByText(/Partida em andamento/)).toBeVisible({ timeout: 10_000 });
-    await expect(b.getByText(/Partida em andamento/)).toBeVisible();
-    await expect(b.getByRole('button', { name: 'Encerrar partida' })).toHaveCount(0);
-    await a.getByRole('button', { name: 'Encerrar partida' }).click();
+    for (const p of [a, b]) {
+      const result = p.getByTestId('match-result');
+      await expect(result).toBeVisible({ timeout: 10_000 });
+      await expect(result).toContainText('Vitória dos infiltrados');
+      await expect(result).toContainText('Os infiltrados igualaram a tripulação ativa.');
+      await expect(result.getByText('Infiltrados', { exact: true })).toHaveCount(1);
+    }
+    await expect(b.getByText('Aguardando o anfitrião voltar ao lobby…')).toBeVisible();
+    await a.getByRole('button', { name: 'Voltar ao lobby' }).click();
     await expect(b.getByRole('button', { name: 'Estou pronto' })).toBeVisible();
 
     // 5. Recarregar a aba retoma a mesma sala, como o mesmo jogador.

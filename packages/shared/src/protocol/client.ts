@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GLYPHS } from '../tasks/symbolMatch.js';
+import { TaskActionSchema } from '../tasks/actions.js';
 import {
   ColorIdSchema,
   InputDirSchema,
@@ -10,11 +10,10 @@ import {
   SeqSchema,
 } from './common.js';
 
-/** Ações de tarefa: intenções, nunca resultados. O servidor valida. */
-export const TaskActionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('press-glyph'), glyph: z.enum(GLYPHS) }).strict(),
-  z.object({ type: z.literal('cancel') }).strict(),
-]);
+export { TaskActionSchema };
+
+export const SABOTAGE_KINDS = ['lights', 'comms', 'restore'] as const;
+export type SabotageKind = (typeof SABOTAGE_KINDS)[number];
 
 /**
  * Mensagens cliente → servidor. Chave = nome do evento Socket.IO.
@@ -30,10 +29,14 @@ export const ClientMessages = {
   /** Anfitrião encerra a partida e devolve todos ao lobby (revanche completa na etapa 5). */
   'lobby:return': z.object({}).strict(),
   'player:input': z.object({ seq: SeqSchema, dir: InputDirSchema }).strict(),
+  /** Usar terminal/console do mapa ou relatar um sinalizador (id do interativo ou do sinalizador). */
   'player:interact': z.object({ seq: SeqSchema, targetId: z.string().min(1).max(64) }).strict(),
   'task:action': z.object({ seq: SeqSchema, taskId: z.string().min(1).max(64), action: TaskActionSchema }).strict(),
-  'meeting:call': z.object({ seq: SeqSchema }).strict(),
-  'meeting:phrase': z.object({ seq: SeqSchema, phraseId: PhraseIdSchema }).strict(),
+  /** Infiltrado desativa um jogador próximo. O servidor confere papel, alcance, visão e recarga. */
+  'player:deactivate': z.object({ seq: SeqSchema, targetId: PlayerIdSchema }).strict(),
+  'sabotage:start': z.object({ seq: SeqSchema, kind: z.enum(SABOTAGE_KINDS) }).strict(),
+  /** Frase predefinida na reunião, opcionalmente sobre um jogador. */
+  'meeting:phrase': z.object({ seq: SeqSchema, phraseId: PhraseIdSchema, about: PlayerIdSchema.optional() }).strict(),
   'vote:cast': z.object({ seq: SeqSchema, target: z.union([PlayerIdSchema, z.literal('skip')]) }).strict(),
   /** Medição de latência: o servidor devolve o mesmo valor em net:pong. */
   'net:ping': z.object({ t: z.number().finite().nonnegative() }).strict(),

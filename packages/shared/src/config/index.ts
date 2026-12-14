@@ -21,3 +21,39 @@ export const GAME_CONFIG = {
 } as const;
 
 export type GameConfig = typeof GAME_CONFIG;
+
+/**
+ * Regras da partida (etapa 4). Valores iniciais de balanceamento, a ajustar com partidas reais.
+ * Tempos em ms; distâncias em pixels de mundo (16 px = 1 tile).
+ */
+export const MATCH_CONFIG = {
+  /** Tarefas sorteadas para cada tripulante. */
+  tasksPerCrew: 4,
+  /** Alcance para desativar alguém. */
+  deactivateRange: 24,
+  /** Recarga após desativar, e recarga inicial no começo e após cada reunião. */
+  deactivateCooldownMs: 25_000,
+  initialCooldownMs: 12_000,
+  /** Raio de visão: tripulação, infiltrados e tripulação com iluminação reduzida. */
+  visionCrew: 104,
+  visionInfiltrator: 128,
+  visionDimmed: 48,
+  /** Alcance para relatar um sinalizador de desativação. */
+  reportRange: 32,
+  /** Uma sabotagem por vez; recarga compartilhada entre infiltrados. */
+  sabotageCooldownMs: 30_000,
+  /** Prazo do desafio coletivo de restauração. */
+  restoreDurationMs: 45_000,
+  /** Reuniões de emergência por jogador. */
+  emergencyCallsPerPlayer: 1,
+  /** Discussão da reunião e o aviso de resultado antes de voltar ao jogo. */
+  meetingDurationMs: 30_000,
+  resolutionDurationMs: 4_000,
+} as const;
+
+export type MatchRules = { [K in keyof typeof MATCH_CONFIG]: number };
+
+/** 4–6 jogadores: 1 infiltrado; 7–10: 2. */
+export function infiltratorCount(players: number): number {
+  return players >= 7 ? 2 : 1;
+}

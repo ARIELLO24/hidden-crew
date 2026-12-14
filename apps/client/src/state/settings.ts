@@ -15,6 +15,8 @@ export const RESERVED_KEYS = new Set([
   'KeyA',
   'KeyS',
   'KeyD',
+  // Q: desativar (infiltrados, modo online).
+  'KeyQ',
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',

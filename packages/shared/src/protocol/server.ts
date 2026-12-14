@@ -1,7 +1,11 @@
 import { z } from 'zod';
+import { TaskViewSchema } from '../tasks/engine.js';
+import { TASK_KINDS } from '../tasks/kinds.js';
+import { SABOTAGE_KINDS } from './client.js';
 import {
   ColorIdSchema,
   PhaseSchema,
+  PhraseIdSchema,
   PlayerIdSchema,
   PlayerNameSchema,
   PosSchema,
@@ -24,6 +28,9 @@ export const SERVER_ERROR_CODES = [
   'CANNOT_START',
   'WRONG_PHASE',
   'RECONNECT_FAILED',
+  'NOT_ALLOWED',
+  'OUT_OF_RANGE',
+  'COOLDOWN',
 ] as const;
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];
 
@@ -43,17 +50,55 @@ export const PublicPlayerSchema = z.object({
   pos: PosSchema,
   facing: z.enum(['up', 'down', 'left', 'right']),
   moving: z.boolean(),
+  /** Só aparece para espectadores: outros espectadores são vistos como fantasmas. */
+  ghost: z.boolean().optional(),
 });
+
+export const TeamSchema = z.enum(['crew', 'infiltrator']);
+
+/** Sinalizador deixado por uma desativação (não gráfico). Só é enviado a quem o vê. */
+export const BeaconSchema = z.object({ id: z.string().max(64), color: ColorIdSchema, pos: PosSchema });
+
+/** Sabotagem em curso: pública para todos os jogadores. */
+export const SabotageStateSchema = z.object({
+  kind: z.enum(SABOTAGE_KINDS),
+  /** Prazo (relógio do servidor) do desafio de restauração; null nas outras. */
+  endsAt: z.number().nullable(),
+  /** Consoles de restauração sendo segurados agora. */
+  held: z.array(z.string().max(64)),
+});
+
+export const AssignedTaskSchema = z.object({
+  id: z.string().max(64),
+  kind: z.enum(TASK_KINDS),
+  room: z.string().max(64),
+  done: z.boolean(),
+});
+
+export const MATCH_END_REASONS = ['tasks', 'no-infiltrators', 'parity', 'sabotage', 'abandoned'] as const;
 
 /** Estado privado do destinatário do snapshot. */
 export const SelfStateSchema = z.object({
   id: PlayerIdSchema,
-  team: z.enum(['crew', 'infiltrator']).nullable(),
+  /** null fora da partida (lobby). */
+  team: TeamSchema.nullable(),
+  /** Outros infiltrados; vazio para a tripulação. */
+  allies: z.array(PlayerIdSchema),
   pos: PosSchema,
   /** Última entrada processada, para reconciliação no cliente. */
   ackSeq: SeqSchema,
+  /** false = desativado (modo espectador). */
   active: z.boolean(),
-  tasks: z.array(z.object({ id: z.string(), done: z.boolean() })),
+  /** null enquanto a comunicação estiver suspensa por sabotagem. */
+  tasks: z.array(AssignedTaskSchema).nullable(),
+  /** Tarefa aberta agora, se houver. */
+  openTask: z.string().max(64).nullable(),
+  /** Raio de visão atual em px. */
+  vision: z.number().nonnegative(),
+  /** Relógio do servidor em que cada ação fica disponível (só infiltrados; null para a tripulação). */
+  deactivateReadyAt: z.number().nullable(),
+  sabotageReadyAt: z.number().nullable(),
+  emergencyLeft: z.number().int().nonnegative(),
 });
 
 export const ServerMessages = {
@@ -81,8 +126,38 @@ export const ServerMessages = {
     phaseEndsAt: z.number().nullable(),
     self: SelfStateSchema,
     visible: z.array(PublicPlayerSchema),
-    /** Progresso global de tarefas da tripulação, 0..1. */
-    crewTaskProgress: z.number().min(0).max(1),
+    beacons: z.array(BeaconSchema),
+    sabotage: SabotageStateSchema.nullable(),
+    /** Progresso global de tarefas da tripulação, 0..1; null com a comunicação suspensa. */
+    crewTaskProgress: z.number().min(0).max(1).nullable(),
+  }),
+  /** Estado da tarefa aberta, só para quem a abriu. */
+  'task:state': TaskViewSchema,
+  /** Reunião: quem chamou, por quê, e as frases ditas até agora. */
+  'meeting:state': z.object({
+    callerId: PlayerIdSchema,
+    reason: z.enum(['emergency', 'report']),
+    /** Cor do sinalizador relatado (não revela o nome de quem foi desativado). */
+    reportedColor: ColorIdSchema.nullable(),
+    endsAt: z.number(),
+    /** Jogadores ativos (podem falar). Espectadores não aparecem. */
+    speakers: z.array(PlayerIdSchema),
+    lines: z.array(z.object({ from: PlayerIdSchema, phraseId: PhraseIdSchema, about: PlayerIdSchema.nullable() })),
+  }),
+  /** Fim da partida: vencedor, motivo e papéis revelados. */
+  'match:result': z.object({
+    winner: TeamSchema,
+    reason: z.enum(MATCH_END_REASONS),
+    roles: z.array(
+      z.object({
+        id: PlayerIdSchema,
+        name: PlayerNameSchema,
+        color: ColorIdSchema,
+        team: TeamSchema,
+        active: z.boolean(),
+        left: z.boolean(),
+      }),
+    ),
   }),
   'game:error': z.object({ code: z.enum(SERVER_ERROR_CODES), message: z.string() }),
   /** Confirma saída voluntária; o cliente descarta o token de reconexão. */

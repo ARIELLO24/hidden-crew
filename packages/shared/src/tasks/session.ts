@@ -3,9 +3,9 @@ import type { TaskKind } from './kinds.js';
 export type TaskStatus = 'active' | 'completed' | 'cancelled';
 
 /** Ciclo de vida genérico de uma tarefa aberta por um jogador. */
-export interface TaskSession<TPuzzle, TProgress> {
+export interface TaskSession<TPuzzle, TProgress, K extends TaskKind = TaskKind> {
   taskId: string;
-  kind: TaskKind;
+  kind: K;
   puzzle: TPuzzle;
   progress: TProgress;
   status: TaskStatus;

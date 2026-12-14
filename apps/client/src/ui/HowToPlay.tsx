@@ -9,16 +9,17 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
         <h2>A partida</h2>
         <p>
           De 4 a 10 pessoas dividem a Estação Ferrugem-7. A maioria é <strong>tripulação</strong>: completa tarefas de manutenção
-          pelas salas. Alguns são <strong>infiltrados</strong>: fingem trabalhar e provocam falhas fictícias na estação. Ninguém
-          vê o papel dos outros.
+          pelas salas. Um infiltrado (dois a partir de 7 pessoas) finge trabalhar, provoca falhas fictícias e desativa tripulantes,
+          que passam a assistir como espectadores. Ninguém vê o papel dos outros, e cada um só enxerga o que está perto.
         </p>
         <p>
-          Quando algo parece errado, qualquer um pode convocar uma reunião. Todos discutem com frases rápidas e votam. A tripulação
-          vence ao completar as tarefas ou ao identificar todos os infiltrados.
+          Quem encontrar um sinalizador de desativação pode relatá-lo; cada pessoa também tem uma reunião de emergência no console do
+          Átrio. Na reunião todos conversam com frases prontas. A tripulação vence ao completar as tarefas; os infiltrados vencem ao
+          igualar o número de tripulantes ativos ou se o desafio de restauração não for resolvido a tempo.
         </p>
         <p className="note">
-          Protótipo: o modo online já tem salas por código, lobby e movimentação sincronizada. Papéis, tarefas online, reuniões e
-          votação chegam nas próximas etapas; as tarefas podem ser testadas no treinamento local.
+          Protótipo: a votação nas reuniões chega na próxima etapa. Por enquanto a reunião termina sem ninguém removido. As três
+          tarefas também podem ser praticadas no treinamento local.
         </p>
 
         <h2>Controles</h2>
@@ -34,17 +35,26 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
           <dt>
             <kbd>1</kbd>–<kbd>8</kbd>
           </dt>
-          <dd>Atalhos do teclado de glifos na tarefa de símbolos</dd>
+          <dd>Atalhos do teclado de glifos (símbolos) ou dos cartões (calibração)</dd>
+          <dt>
+            setas e <kbd>Enter</kbd>
+          </dt>
+          <dd>Ajustar e travar a onda na tarefa de frequências</dd>
+          <dt>
+            <kbd>Q</kbd>
+          </dt>
+          <dd>Desativar o tripulante mais próximo (só infiltrados, online)</dd>
           <dt>
             <kbd>Esc</kbd>
           </dt>
-          <dd>Fechar tarefa ou pausar</dd>
+          <dd>Fechar tarefa, pausar ou abrir o menu da partida</dd>
         </dl>
 
         <h2>Terminais</h2>
         <p>
           Terminais com tela ciano e o marcador em losango têm tarefa disponível. Tela verde com o sinal de confirmação indica uma
-          tarefa concluída. Tela apagada indica um terminal offline.
+          tarefa concluída. Tela apagada indica um console de ação, que só funciona online. Durante uma falha, um losango laranja
+          marca o console que resolve o problema.
         </p>
       </section>
     </Page>

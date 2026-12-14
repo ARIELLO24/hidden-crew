@@ -36,11 +36,11 @@ describe('entrada na sala', () => {
   });
 
   it('recusa entrar com partida em andamento', () => {
-    const { room, env } = makeRoom({ minPlayersToStart: 2, countdownMs: 0 });
-    const [a, b] = addN(room, 2);
-    room.setReady(a!.player.id, true);
-    room.setReady(b!.player.id, true);
-    expect(room.start(a!.player.id).ok).toBe(true);
+    // Com 2 jogadores seria 1 contra 1 (vitória imediata por paridade): usa 3.
+    const { room, env } = makeRoom({ minPlayersToStart: 3, countdownMs: 0 });
+    const players = addN(room, 3);
+    for (const p of players) room.setReady(p.player.id, true);
+    expect(room.start(players[0]!.player.id).ok).toBe(true);
     env.advance(50);
     room.step();
     expect(room.phase).toBe('PLAYING');

@@ -49,7 +49,7 @@ describe('contratos cliente → servidor', () => {
     expect(isClientEvent('toString')).toBe(false);
     expect(isClientEvent('admin:win')).toBe(false);
     expect(Object.keys(ClientMessages)).toEqual(
-      expect.arrayContaining(['room:join', 'lobby:ready', 'player:input', 'player:interact', 'meeting:call', 'vote:cast', 'session:reconnect']),
+      expect.arrayContaining(['room:join', 'lobby:ready', 'player:input', 'player:interact', 'player:deactivate', 'sabotage:start', 'meeting:phrase', 'vote:cast', 'session:reconnect']),
     );
   });
 });

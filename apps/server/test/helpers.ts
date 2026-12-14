@@ -11,6 +11,7 @@ export const ROOM_CFG: RoomConfig & ManagerConfig = {
   minPlayersToStart: 4,
   reconnectGraceMs: 30_000,
   countdownMs: 5_000,
+  meetingMs: 30_000,
   roomIdleTimeoutMs: 30 * 60_000,
 };
 

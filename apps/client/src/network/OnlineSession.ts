@@ -5,7 +5,10 @@ import {
   type ClientPayload,
   type InputDir,
   type PlayerColorId,
+  type SabotageKind,
   type ServerErrorCode,
+  type TaskAction,
+  type TaskView,
   type ServerEvent,
   type ServerPayload,
 } from '@hidden-crew/shared';
@@ -31,7 +34,45 @@ export interface OnlineState {
   notice: { code: ServerErrorCode; message: string; at: number } | null;
   /** Latência medida por ida e volta do Socket.IO (ms). */
   rttMs: number | null;
+  /** Resumo do snapshot para a HUD (só muda quando algo visível muda, não a cada tick). */
+  game: GameHud | null;
+  /** Tarefa aberta (estado vindo do servidor). */
+  task: TaskView | null;
+  meeting: ServerPayload<'meeting:state'> | null;
+  result: ServerPayload<'match:result'> | null;
 }
+
+export interface GameHud {
+  phase: Snapshot['phase'];
+  phaseEndsAt: number | null;
+  team: Snapshot['self']['team'];
+  allies: string[];
+  active: boolean;
+  tasks: Snapshot['self']['tasks'];
+  progress: number | null;
+  sabotage: Snapshot['sabotage'];
+  deactivateReadyAt: number | null;
+  sabotageReadyAt: number | null;
+  emergencyLeft: number;
+}
+
+function hudOf(s: Snapshot): GameHud {
+  return {
+    phase: s.phase,
+    phaseEndsAt: s.phaseEndsAt,
+    team: s.self.team,
+    allies: s.self.allies,
+    active: s.self.active,
+    tasks: s.self.tasks,
+    progress: s.crewTaskProgress,
+    sabotage: s.sabotage,
+    deactivateReadyAt: s.self.deactivateReadyAt,
+    sabotageReadyAt: s.self.sabotageReadyAt,
+    emergencyLeft: s.self.emergencyLeft,
+  };
+}
+
+const IN_MEETING = new Set(['MEETING', 'VOTING', 'RESOLUTION']);
 
 type Snapshot = ServerPayload<'game:snapshot'>;
 
@@ -60,7 +101,13 @@ export class OnlineSession {
     fatal: null,
     notice: null,
     rttMs: null,
+    game: null,
+    task: null,
+    meeting: null,
+    result: null,
   };
+  private hudKey = '';
+  private actionSeq = 0;
   private listeners = new Set<() => void>();
   private snapshotListeners = new Set<(s: Snapshot) => void>();
   private token: string | null = null;
@@ -159,6 +206,25 @@ export class OnlineSession {
   returnToLobby(): void {
     this.emit('lobby:return', {});
   }
+  interact(targetId: string): void {
+    this.emit('player:interact', { seq: ++this.actionSeq, targetId });
+  }
+  taskAction(taskId: string, action: TaskAction): void {
+    this.emit('task:action', { seq: ++this.actionSeq, taskId, action });
+  }
+  deactivate(targetId: string): void {
+    this.emit('player:deactivate', { seq: ++this.actionSeq, targetId });
+  }
+  sabotage(kind: SabotageKind): void {
+    this.emit('sabotage:start', { seq: ++this.actionSeq, kind });
+  }
+  phrase(phraseId: string, about?: string): void {
+    this.emit('meeting:phrase', { seq: ++this.actionSeq, phraseId, ...(about ? { about } : {}) });
+  }
+  /** A UI fechou o painel de uma tarefa concluída. */
+  clearTask(): void {
+    this.set({ task: null });
+  }
 
   /** Hora atual estimada no relógio do servidor (para contagens regressivas). */
   serverNow(): number {
@@ -221,12 +287,27 @@ export class OnlineSession {
       this.set({ status: 'in-room', code: p.code, playerId: p.playerId, fatal: null });
     });
 
-    this.on('room:state', (s) => this.set({ lobby: s }));
+    this.on('room:state', (s) => {
+      const patch: Partial<OnlineState> = { lobby: s };
+      if (!IN_MEETING.has(s.phase)) patch.meeting = null;
+      if (s.phase === 'LOBBY' || s.phase === 'COUNTDOWN') Object.assign(patch, { task: null, result: null, game: null });
+      if (s.phase === 'LOBBY') this.hudKey = '';
+      this.set(patch);
+    });
+    this.on('task:state', (t) => this.set({ task: t.status === 'cancelled' ? null : t }));
+    this.on('meeting:state', (m) => this.set({ meeting: m, task: null }));
+    this.on('match:result', (r) => this.set({ result: r, task: null }));
 
     this.on('game:snapshot', (s) => {
       const o = s.serverTime - Date.now();
       this.serverOffset = this.serverOffset === null ? o : Math.max(o, this.serverOffset - 0.5);
       this.snapshotListeners.forEach((l) => l(s));
+      const hud = hudOf(s);
+      const key = JSON.stringify(hud);
+      if (key !== this.hudKey) {
+        this.hudKey = key;
+        this.set({ game: hud });
+      }
     });
 
     this.on('room:left', () => undefined);

@@ -9,7 +9,39 @@
 | `pnpm test` | Vitest: unidades de `shared`, `client` (rede) e `server` (salas, laço, integração com Socket.IO real). |
 | `pnpm build` | Build de produção do cliente (Vite) e do servidor (esbuild → `apps/server/dist/index.js`). |
 | `pnpm check` | Os quatro acima em sequência. |
-| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores e contagem de 1,5 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
+| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores, contagem de 1,5 s e reunião de 10 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
+
+## Resultados registrados — etapa 4 — 2026-12-13
+
+Mesmo ambiente das etapas anteriores.
+
+| Verificação | Resultado |
+| --- | --- |
+| `pnpm check` | Código de saída 0 (lint, typecheck de shared/client/server, testes, build) |
+| Vitest | 11 arquivos, **120/120**: shared 56 (mapa 20, movimento 10, protocolo 9, símbolos 7, tarefas 7, visão 3), client 8, server 56 (partida 20, sala 23, integração 10, laço 3) |
+| Build | OK. Cliente: `phaser` 1,55 MB (413 kB gzip), app 445 kB (138 kB gzip), CSS 18,8 kB. Servidor: 77 kB. Ganchos de teste ausentes no bundle. |
+| Playwright | **27/27** a frio, 3,7 min (13 Chromium + 13 Firefox + 1 cruzado). A execução anterior a ajustes de tempo teve 2 falhas por timeout (reunião de 4 s curta demais no Firefox; treinamento de 6 tarefas acima de 45 s), corrigidas com `MEETING_MS=10000` e timeout de 120 s nesse teste. |
+
+### O que a etapa 4 acrescenta
+- **Partida (`match.test.ts`)**: quantidade de infiltrados; papel só no `self` de cada um, aliados só para infiltrados;
+  as 3 tarefas concluídas pelo servidor e creditadas só após a duração mínima; mesma recusa para infiltrado e
+  tripulante sem a tarefa; alcance e cancelamento ao se afastar; desativar (alcance, recarga, parede, alvo aliado);
+  espectador invisível para ativos; visão bloqueada por parede; as 3 sabotagens, incluindo derrota pelo prazo da
+  restauração e segurar/soltar console; reunião por relato e emergência (limite, bloqueio durante restauração);
+  frases; vitória por paridade, tarefas e sem infiltrados; quem saiu continua no resultado; `welcome` após reconexão.
+- **Integração**: com 3 clientes Socket.IO reais, cada um recebe só o próprio papel; desativar, sabotar e falar
+  fora de hora retornam NOT_ALLOWED / OUT_OF_RANGE / WRONG_PHASE / INVALID_MESSAGE.
+- **E2E `match.spec.ts`** (Chromium e Firefox): 1 navegador + 3 bots Socket.IO. Revelação do papel, HUD conforme
+  o papel, bot chama reunião no Átrio, frases aparecem no registro, resolução e volta ao jogo, resultado conforme os
+  papéis sorteados, anfitrião volta ao lobby.
+- **E2E `training.spec.ts`**: as 6 tarefas (3 tipos) no treinamento; console de sabotagem avisa que só funciona online.
+- Verificação visual manual (scripts locais com Playwright): partida de 4 com escuridão, reunião, resultado,
+  painéis de calibração e frequência, alerta de iluminação, espectador e sinalizador, barra do infiltrado. Sem erros de página.
+
+### Não verificado na etapa 4
+- Banda com campo de visão não foi medida de novo (deve cair, porque jogadores fora da visão não são enviados).
+- FPS com a camada de escuridão não foi medido.
+- Uma partida completa só com humanos (4 navegadores); o E2E usa bots.
 
 ## Resultados registrados — etapa 3 — 2026-12-13
 

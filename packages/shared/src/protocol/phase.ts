@@ -1,7 +1,7 @@
 import type { Phase } from './common.js';
 
 /**
- * Transições válidas da partida (especificação; o servidor aplica na etapa 3+).
+ * Transições válidas da partida (o servidor aplica).
  * FINISHED pode vir de qualquer fase de jogo porque uma desconexão pode encerrar a partida.
  */
 export const PHASE_TRANSITIONS: Readonly<Record<Phase, readonly Phase[]>> = {
