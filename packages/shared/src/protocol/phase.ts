@@ -18,7 +18,12 @@ export function canTransition(from: Phase, to: Phase): boolean {
   return PHASE_TRANSITIONS[from].includes(to);
 }
 
-/** Fases em que movimento e tarefas estão liberados. */
+/** Fases em que o movimento está liberado (no lobby os jogadores andam pelo Átrio). */
 export function allowsMovement(phase: Phase): boolean {
+  return phase === 'LOBBY' || phase === 'COUNTDOWN' || phase === 'PLAYING';
+}
+
+/** Fases em que tarefas podem ser executadas. */
+export function allowsTasks(phase: Phase): boolean {
   return phase === 'PLAYING';
 }

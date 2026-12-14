@@ -54,10 +54,18 @@ export function stepMovement(map: CompiledMap, pos: Vec2, dir: InputDir, dt: num
   const hitbox = opts.hitbox ?? GAME_CONFIG.playerHitbox;
   const step = Math.min(Math.max(dt, 0), GAME_CONFIG.maxStep);
   if ((dir.x === 0 && dir.y === 0) || step === 0) return pos;
-  const len = Math.hypot(dir.x, dir.y);
+  // Normalização sem Math.hypot: o resultado é idêntico em qualquer motor JS (previsão = servidor).
+  const k = dir.x !== 0 && dir.y !== 0 ? Math.SQRT1_2 : 1;
   const dist = speed * step;
-  let p = moveAxis(map, pos, 'x', (dir.x / len) * dist, hitbox);
-  p = moveAxis(map, p, 'y', (dir.y / len) * dist, hitbox);
+  let p = moveAxis(map, pos, 'x', dir.x * k * dist, hitbox);
+  p = moveAxis(map, p, 'y', dir.y * k * dist, hitbox);
+  return p;
+}
+
+/** Aplica uma entrada de rede: um tick do servidor dividido nos mesmos subpassos fixos do cliente. */
+export function applyInputTick(map: CompiledMap, pos: Vec2, dir: InputDir, substeps = GAME_CONFIG.substepsPerTick): Vec2 {
+  let p = pos;
+  for (let i = 0; i < substeps; i++) p = stepMovement(map, p, dir, GAME_CONFIG.fixedStep);
   return p;
 }
 

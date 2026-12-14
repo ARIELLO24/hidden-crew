@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ClientMessages, canTransition, isClientEvent, parseClientMessage, PHASES, allowsMovement } from '../src/index.js';
+import { ClientMessages, canTransition, isClientEvent, parseClientMessage, PHASES, allowsMovement, allowsTasks } from '../src/index.js';
 
 describe('contratos cliente → servidor', () => {
   it('aceita mensagens válidas', () => {
@@ -9,6 +9,8 @@ describe('contratos cliente → servidor', () => {
     });
     expect(parseClientMessage('player:input', { seq: 1, dir: { x: -1, y: 1 } }).ok).toBe(true);
     expect(parseClientMessage('vote:cast', { seq: 3, target: 'skip' }).ok).toBe(true);
+    expect(parseClientMessage('room:leave', {}).ok).toBe(true);
+    expect(parseClientMessage('lobby:return', {}).ok).toBe(true);
     expect(
       parseClientMessage('task:action', { seq: 4, taskId: 'task-a', action: { type: 'press-glyph', glyph: 'ring' } }).ok,
     ).toBe(true);
@@ -67,7 +69,8 @@ describe('máquina de estados da partida', () => {
     expect(canTransition('FINISHED', 'PLAYING')).toBe(false);
   });
 
-  it('libera movimento só em PLAYING', () => {
-    expect(PHASES.filter(allowsMovement)).toEqual(['PLAYING']);
+  it('libera movimento no lobby, contagem e partida; tarefas só na partida', () => {
+    expect(PHASES.filter(allowsMovement)).toEqual(['LOBBY', 'COUNTDOWN', 'PLAYING']);
+    expect(PHASES.filter(allowsTasks)).toEqual(['PLAYING']);
   });
 });

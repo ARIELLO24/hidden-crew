@@ -4,8 +4,10 @@ export const GAME_CONFIG = {
   tileSize: 16,
   /** Frequência inicial da simulação do servidor (ajustar por medição). */
   tickRate: 20,
-  /** Passo fixo da simulação local de movimento (segundos). */
+  /** Passo fixo da simulação de movimento (segundos). */
   fixedStep: 1 / 60,
+  /** Subpassos fixos por tick de rede: 3 × 1/60 s = 1/20 s. Uma mensagem de entrada = um tick. */
+  substepsPerTick: 3,
   /** Maior delta aceito num passo, para evitar atravessar paredes após travamentos. */
   maxStep: 0.1,
   /** Velocidade do personagem em pixels de mundo por segundo. */

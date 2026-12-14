@@ -4,8 +4,9 @@ Jogo **original** de dedução social 2D para navegador, ambientado na Estação
 gênero de dedução social, sem copiar personagens, mapas, sons, código ou interfaces de outros jogos. "Hidden Crew" é um
 nome provisório.
 
-> **Estado:** protótipo, etapas 1 e 2 de 7. Já funcionam o treinamento local (mapa completo, movimento, colisões,
-> câmera e a tarefa "Combinar símbolos"), os menus e as configurações. O multiplayer ainda não existe (etapa 3).
+> **Estado:** protótipo, etapa 3 de 7. Funcionam o treinamento local (mapa completo, movimento, colisões, câmera e a
+> tarefa "Combinar símbolos") e o multiplayer local: salas por código, lobby com cores e pronto, início de partida e
+> movimento sincronizado com servidor autoritativo. Papéis, tarefas online, reuniões e votação vêm nas etapas 4–5.
 
 ## Executar localmente
 
@@ -13,8 +14,25 @@ Requisitos: Node 22+ e pnpm 10 (o projeto fixa `pnpm@10.34.10` via `packageManag
 
 ```bash
 pnpm install
-pnpm dev            # http://127.0.0.1:5173
+pnpm dev            # cliente em http://127.0.0.1:5173 + servidor de jogo em http://127.0.0.1:3001
 ```
+
+Também dá para subir separado: `pnpm dev:client` e `pnpm dev:server`. Para jogar online na mesma máquina, abra duas
+abas (ou dois navegadores): uma cria a sala, a outra entra com o código. Cada aba é um jogador; recarregar a aba
+retoma a sala por até 30 s.
+
+Configuração opcional: copie `.env.example` para `.env` na raiz. Variáveis principais:
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `PORT` / `HOST` | `3001` / `127.0.0.1` | Servidor de jogo |
+| `ALLOWED_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | Origens aceitas no handshake (lista separada por vírgula) |
+| `MIN_PLAYERS_TO_START` | `4` | Use `2` para testar com dois navegadores |
+| `MAX_ROOMS`, `MAX_PLAYERS_PER_ROOM` | `50`, `10` | Limites |
+| `VITE_SERVER_URL` | `http://127.0.0.1:3001` | URL do servidor usada pelo cliente |
+
+Saúde do servidor: `GET http://127.0.0.1:3001/health`. Produção local: `pnpm build` e
+`pnpm --filter @hidden-crew/server start`. Em produção é obrigatório HTTPS/WSS e configurar `ALLOWED_ORIGINS`.
 
 Qualidade:
 
@@ -39,15 +57,16 @@ pnpm test:e2e       # Playwright em Chromium e Firefox
 apps/client      React (menus, HUD, tarefas) + Phaser 4 (mundo 2D)
 packages/shared  regras puras (mapa, colisão, movimento, tarefas) + contratos Zod + máquina de fases
 content          mapa e catálogo de tarefas em JSON, validados na carga
-apps/server      etapa 3 — Node + Socket.IO autoritativo reutilizando shared
+apps/server      Node + Socket.IO autoritativo (20 Hz), salas em memória, reutilizando shared
 ```
 
 O cliente só envia **intenções** (direção, interação, ação de tarefa); todas as mensagens têm schema estrito para
-que o servidor rejeite campos como `role` ou `done`. A mesma função `stepMovement` servirá para a previsão no cliente e
-para a autoridade no servidor. Detalhes em [`docs/architecture.md`](docs/architecture.md) e decisões em
+que o servidor rejeite campos como `role` ou `done`. A mesma função de movimento roda na previsão do cliente e na autoridade do
+servidor; o cliente reconcilia com a posição confirmada e interpola os outros jogadores com 100 ms de atraso. Detalhes em [`docs/architecture.md`](docs/architecture.md) e decisões em
 [`docs/decisions.md`](docs/decisions.md).
 
-Stack: TypeScript 6 (strict), pnpm workspaces, React 19, Vite 8, Phaser 4.3, Zod 4, Vitest 5, Playwright 1.66.
+Stack: TypeScript 6 (strict), pnpm workspaces, React 19, Vite 8, Phaser 4.3, Node 22, Socket.IO 4.8, Zod 4, Vitest 5,
+Playwright 1.66.
 
 ## Arte
 
@@ -56,15 +75,15 @@ distintos e glifos SVG). Nenhum asset de terceiros. Ver [`docs/assets.md`](docs/
 
 ## Testes
 
-Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 39 testes unitários (incluindo um teste que
-faz o personagem andar com a física real do spawn até cada terminal) e 22 testes E2E em Chromium e Firefox.
-FPS medido no build de produção: ~60 em um notebook com Intel Iris Xe.
+Resultados reais registrados em [`docs/testing.md`](docs/testing.md): 84 testes unitários e de integração (incluindo
+um servidor Socket.IO real) e 25 testes E2E, um deles com Chromium e Firefox na mesma sala. Banda medida: ~28 KB/s de
+download por cliente com 10 jogadores. FPS medido no build de produção (etapa 2): ~60 em um notebook com Intel Iris Xe.
 
 ## Limitações conhecidas
 
-- Sem multiplayer, papéis, reuniões e votação ainda (etapas 3–5).
+- Sem papéis, tarefas online, reuniões e votação ainda (etapas 4–5). Online só testado na mesma máquina.
 - Sem áudio e sem controles de toque; no celular só os menus são utilizáveis.
-- Sem deploy público. Quando houver, o MVP em memória perderá partidas se o servidor reiniciar.
+- Sem deploy público. As salas vivem em memória: reiniciar o servidor encerra todas as partidas.
 
 ## Como foi feito
 

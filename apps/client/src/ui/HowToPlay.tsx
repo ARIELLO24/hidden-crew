@@ -16,7 +16,10 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
           Quando algo parece errado, qualquer um pode convocar uma reunião. Todos discutem com frases rápidas e votam. A tripulação
           vence ao completar as tarefas ou ao identificar todos os infiltrados.
         </p>
-        <p className="note">O modo online ainda está em construção. Por enquanto, o treinamento local mostra o mapa e as tarefas.</p>
+        <p className="note">
+          Protótipo: o modo online já tem salas por código, lobby e movimentação sincronizada. Papéis, tarefas online, reuniões e
+          votação chegam nas próximas etapas; as tarefas podem ser testadas no treinamento local.
+        </p>
 
         <h2>Controles</h2>
         <dl className="controls">

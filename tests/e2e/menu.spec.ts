@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { trackErrors } from './helpers';
 
-test('menu inicial mostra título, treinamento e multiplayer desativado', async ({ page }) => {
+test('menu inicial mostra título, treinamento e multiplayer habilitado', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hidden');
   await expect(page.getByRole('button', { name: /Treinamento local/ })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Criar sala' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Entrar com código' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Criar sala' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Entrar com código' })).toBeEnabled();
   await expect(page.getByRole('img', { name: /Tripulantes/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

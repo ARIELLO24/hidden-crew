@@ -15,13 +15,31 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'chromium', testIgnore: /crossbrowser/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'firefox', testIgnore: /crossbrowser/, use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    {
+      // Partida Chromium + Firefox: roda sozinha depois dos outros projetos.
+      name: 'cruzado',
+      testMatch: /crossbrowser/,
+      dependencies: ['chromium', 'firefox'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    },
   ],
-  webServer: {
-    command: 'pnpm --filter @hidden-crew/client dev',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @hidden-crew/client dev',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      // Servidor de jogo com limites reduzidos para testes (2 jogadores, contagem curta).
+      command: 'node --import tsx src/index.ts',
+      cwd: 'apps/server',
+      url: 'http://127.0.0.1:3001/health',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: { MIN_PLAYERS_TO_START: '2', COUNTDOWN_MS: '1500', LOG_LEVEL: 'silent' },
+    },
+  ],
 });

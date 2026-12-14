@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_CONFIG, nearestInteractable, overlapsSolid, stepMovement } from '../src/index.js';
+import { GAME_CONFIG, applyInputTick, nearestInteractable, overlapsSolid, stepMovement } from '../src/index.js';
 import { tinyMap } from './helpers.js';
 
 const map = tinyMap();
@@ -55,5 +55,22 @@ describe('nearestInteractable', () => {
   it('encontra o terminal dentro do alcance e ignora fora dele', () => {
     expect(nearestInteractable(map, { x: 72, y: 54 })?.id).toBe('t1');
     expect(nearestInteractable(map, { x: 20, y: 70 })).toBeNull();
+  });
+});
+
+describe('applyInputTick', () => {
+  it('equivale a 3 subpassos fixos e cobre 1/20 s de movimento', () => {
+    const start = { x: 30, y: 70 };
+    let manual = start;
+    for (let i = 0; i < GAME_CONFIG.substepsPerTick; i++) manual = stepMovement(map, manual, { x: 1, y: 0 }, GAME_CONFIG.fixedStep);
+    const tick = applyInputTick(map, start, { x: 1, y: 0 });
+    expect(tick).toEqual(manual);
+    expect(tick.x - start.x).toBeCloseTo(GAME_CONFIG.playerSpeed / GAME_CONFIG.tickRate);
+  });
+
+  it('diagonal usa a mesma constante em qualquer motor (sem Math.hypot)', () => {
+    const p = stepMovement(map, { x: 40, y: 70 }, { x: 1, y: -1 }, 0.05);
+    expect(p.x).toBe(40 + Math.SQRT1_2 * (GAME_CONFIG.playerSpeed * 0.05));
+    expect(p.y).toBe(70 - Math.SQRT1_2 * (GAME_CONFIG.playerSpeed * 0.05));
   });
 });

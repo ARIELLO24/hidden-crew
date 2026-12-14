@@ -10,6 +10,8 @@ export interface GameEvents {
   /** UI → mundo */
   'ui:task-closed': { interactableId: string; completed: boolean };
   'ui:input-lock': { locked: boolean };
+  /** Largura (px CSS) coberta por painéis à direita; a câmera centraliza o jogador no resto. */
+  'ui:inset': { right: number };
 }
 
 type Handler<T> = (payload: T) => void;

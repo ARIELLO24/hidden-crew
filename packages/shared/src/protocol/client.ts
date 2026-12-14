@@ -23,15 +23,20 @@ export const TaskActionSchema = z.discriminatedUnion('type', [
 export const ClientMessages = {
   'room:create': z.object({ name: PlayerNameSchema, color: ColorIdSchema.optional() }).strict(),
   'room:join': z.object({ code: RoomCodeSchema, name: PlayerNameSchema, color: ColorIdSchema.optional() }).strict(),
+  'room:leave': z.object({}).strict(),
   'lobby:ready': z.object({ ready: z.boolean() }).strict(),
   'lobby:color': z.object({ color: ColorIdSchema }).strict(),
   'lobby:start': z.object({}).strict(),
+  /** Anfitrião encerra a partida e devolve todos ao lobby (revanche completa na etapa 5). */
+  'lobby:return': z.object({}).strict(),
   'player:input': z.object({ seq: SeqSchema, dir: InputDirSchema }).strict(),
   'player:interact': z.object({ seq: SeqSchema, targetId: z.string().min(1).max(64) }).strict(),
   'task:action': z.object({ seq: SeqSchema, taskId: z.string().min(1).max(64), action: TaskActionSchema }).strict(),
   'meeting:call': z.object({ seq: SeqSchema }).strict(),
   'meeting:phrase': z.object({ seq: SeqSchema, phraseId: PhraseIdSchema }).strict(),
   'vote:cast': z.object({ seq: SeqSchema, target: z.union([PlayerIdSchema, z.literal('skip')]) }).strict(),
+  /** Medição de latência: o servidor devolve o mesmo valor em net:pong. */
+  'net:ping': z.object({ t: z.number().finite().nonnegative() }).strict(),
   'session:reconnect': z.object({ code: RoomCodeSchema, token: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/) }).strict(),
 } as const;
 

@@ -6,6 +6,8 @@ import {
   stepMovement,
   type InputDir,
   type Interactable,
+  type PlayerColorId,
+  type ServerPayload,
   type Vec2,
 } from '@hidden-crew/shared';
 import { CHAR_FEET_Y, CHAR_H, type CharDir } from '../art/characterArt';
@@ -15,6 +17,8 @@ import { MAP_TEXTURE, MARKER_TEXTURE, charTextureKey, propTextureKey, walkAnimKe
 import type { GameBus } from '../../state/bus';
 import { pixelZoomFor } from '../viewport';
 import { getSettings, subscribeSettings } from '../../state/settings';
+import { Predictor } from '../../network/prediction';
+import { RemoteInterpolator, type RemotePlayer } from '../../network/interpolation';
 
 type Facing = 'up' | 'down' | 'left' | 'right';
 
@@ -26,16 +30,44 @@ interface Terminal {
   done: boolean;
 }
 
-export interface StationSceneOptions {
-  bus: GameBus;
-  colorId: string;
+interface RemoteSprite {
+  sprite: Phaser.GameObjects.Sprite;
+  label: Phaser.GameObjects.Text;
+  color: PlayerColorId;
 }
 
-/** Treinamento local: um jogador, mapa completo, colisões, câmera e tarefas. */
+/** O que a cena precisa da rede. Mantém a cena desacoplada do Socket.IO. */
+export interface WorldNet {
+  onSnapshot(cb: (s: ServerPayload<'game:snapshot'>) => void): () => void;
+  sendInput(seq: number, dir: InputDir): void;
+  /** Cor atual do jogador local segundo o lobby. */
+  selfColor(): PlayerColorId | null;
+  /** Falso enquanto a conexão está caída ou reconectando. */
+  isLive(): boolean;
+}
+
+export interface StationSceneOptions {
+  bus: GameBus;
+  colorId: PlayerColorId;
+  /** Presente no modo online; ausente no treinamento local. */
+  net?: WorldNet;
+}
+
+const ZERO: InputDir = { x: 0, y: 0 };
+const LABEL_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
+  fontFamily: 'Cascadia Mono, Consolas, monospace',
+  fontSize: '7px',
+  color: '#ebe6da',
+  stroke: '#0b0c0f',
+  strokeThickness: 2,
+};
+
+/** A estação: render, câmera e jogador local. No modo online, previsão + jogadores remotos interpolados. */
 export class StationScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Sprite;
   private pos: Vec2 = { x: 0, y: 0 };
   private facing: Facing = 'down';
+  private colorId: PlayerColorId;
   private keys!: Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
   private accumulator = 0;
   private locked = false;
@@ -44,12 +76,21 @@ export class StationScene extends Phaser.Scene {
   private currentHint: string | null | undefined = undefined;
   private cleanups: (() => void)[] = [];
 
+  // Modo online
+  private predictor: Predictor | null = null;
+  private interp = new RemoteInterpolator();
+  private remotes = new Map<string, RemoteSprite>();
+  private lastRemote: RemotePlayer[] = [];
+  private tickDir: InputDir = ZERO;
+  private insetRight = 0;
+
   constructor(private readonly opts: StationSceneOptions) {
     super('station');
+    this.colorId = opts.colorId;
   }
 
   create(): void {
-    const { bus, colorId } = this.opts;
+    const { bus, net } = this.opts;
     const ts = STATION.tileSize;
     const worldW = STATION.width * ts;
     const worldH = STATION.height * ts;
@@ -61,7 +102,8 @@ export class StationScene extends Phaser.Scene {
       const terminal = STATION.interactables.find(
         (i) => i.tile.x === p.rect.x && i.tile.y === p.rect.y && p.kind === 'console',
       );
-      const available = terminal ? taskInfo(terminal.task).implemented : false;
+      // Online, tarefas ainda não são autoritativas (etapa 4): terminais ficam offline.
+      const available = terminal ? taskInfo(terminal.task).implemented && !net : false;
       const state = p.kind === 'console' ? (available ? 'ready' : 'offline') : undefined;
       const bottom = (p.rect.y + p.rect.h) * ts;
       const img = this.add
@@ -70,7 +112,7 @@ export class StationScene extends Phaser.Scene {
         .setDepth(bottom);
       if (terminal) {
         const marker = this.add
-          .image(terminal.point.x, (p.rect.y * ts) - PROP_OVERHANG.console - 4, MARKER_TEXTURE)
+          .image(terminal.point.x, p.rect.y * ts - PROP_OVERHANG.console - 4, MARKER_TEXTURE)
           .setOrigin(0.5, 1)
           .setDepth(100000)
           .setVisible(available);
@@ -81,7 +123,7 @@ export class StationScene extends Phaser.Scene {
     const spawn = STATION.spawns[0] ?? { x: worldW / 2, y: worldH / 2 };
     this.pos = { ...spawn };
     this.player = this.add
-      .sprite(spawn.x, spawn.y, charTextureKey(colorId), 'down-0')
+      .sprite(spawn.x, spawn.y, charTextureKey(this.colorId), 'down-0')
       .setOrigin(0.5, CHAR_FEET_Y / CHAR_H);
 
     const kb = this.input.keyboard;
@@ -90,7 +132,12 @@ export class StationScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
-    const onResize = (size: Phaser.Structs.Size) => cam.setZoom(pixelZoomFor(size.width, size.height));
+    const onResize = (size: Phaser.Structs.Size) => {
+      cam.setZoom(pixelZoomFor(size.width, size.height));
+      // Desloca o centro da câmera para a área não coberta pelo painel.
+      cam.setFollowOffset(-this.insetRight / (2 * cam.zoom), 0);
+      for (const r of this.remotes.values()) r.label.setResolution(cam.zoom);
+    };
     onResize(this.scale.gameSize);
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
     this.cleanups.push(() => this.scale.off(Phaser.Scale.Events.RESIZE, onResize));
@@ -107,11 +154,25 @@ export class StationScene extends Phaser.Scene {
 
     this.cleanups.push(
       bus.on('ui:input-lock', ({ locked }) => this.setLocked(locked)),
+      bus.on('ui:inset', ({ right }) => {
+        this.insetRight = right;
+        onResize(this.scale.gameSize);
+      }),
       bus.on('ui:task-closed', ({ interactableId, completed }) => {
         if (completed) this.markDone(interactableId);
         this.setLocked(false);
       }),
     );
+
+    if (net) {
+      this.predictor = new Predictor(STATION, spawn);
+      this.cleanups.push(
+        net.onSnapshot((snap) => {
+          this.predictor?.reconcile(snap.self.pos, snap.self.ackSeq);
+          this.interp.push(snap.serverTime, snap.visible, performance.now());
+        }),
+      );
+    }
 
     const cleanup = () => this.cleanups.splice(0).forEach((c) => c());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
@@ -150,6 +211,7 @@ export class StationScene extends Phaser.Scene {
   }
 
   private readDir(): InputDir {
+    if (this.locked) return ZERO;
     const k = this.keys;
     const x = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     const y = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
@@ -157,31 +219,103 @@ export class StationScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
-    const dir: InputDir = this.locked ? { x: 0, y: 0 } : this.readDir();
     // Passo fixo: o mesmo resultado em qualquer taxa de quadros.
     this.accumulator = Math.min(this.accumulator + deltaMs / 1000, GAME_CONFIG.maxStep);
+    const dir = this.predictor ? this.stepOnline() : this.stepLocal();
+    this.player.setPosition(this.pos.x, this.pos.y).setDepth(this.pos.y);
+    this.animateSprite(this.player, this.colorId, dir, this.facing, (f) => (this.facing = f));
+    if (this.predictor) this.updateRemotes();
+    this.syncWorldUi();
+  }
+
+  private stepLocal(): InputDir {
+    const dir = this.readDir();
     while (this.accumulator >= GAME_CONFIG.fixedStep) {
       this.pos = stepMovement(STATION, this.pos, dir, GAME_CONFIG.fixedStep);
       this.accumulator -= GAME_CONFIG.fixedStep;
     }
-    this.player.setPosition(this.pos.x, this.pos.y).setDepth(this.pos.y);
-    this.animate(dir);
-    this.syncWorldUi();
+    return dir;
   }
 
-  private animate(dir: InputDir): void {
-    const moving = dir.x !== 0 || dir.y !== 0;
-    if (moving) {
-      if (dir.x !== 0) this.facing = dir.x > 0 ? 'right' : 'left';
-      else this.facing = dir.y > 0 ? 'down' : 'up';
+  private stepOnline(): InputDir {
+    const net = this.opts.net as WorldNet;
+    const pr = this.predictor as Predictor;
+    if (!net.isLive()) {
+      // Sem conexão: congela e espera o próximo snapshot para ressincronizar.
+      if (pr.isSynced) pr.desync();
+      this.accumulator = 0;
+      return ZERO;
     }
-    const sheetDir: CharDir = this.facing === 'left' || this.facing === 'right' ? 'side' : this.facing;
-    this.player.setFlipX(this.facing === 'left');
-    const anim = walkAnimKey(this.opts.colorId, sheetDir);
-    if (moving) this.player.anims.play(anim, true);
+    while (this.accumulator >= GAME_CONFIG.fixedStep) {
+      const sent = pr.substep(() => this.readDir());
+      if (sent) {
+        net.sendInput(sent.seq, sent.dir);
+        this.tickDir = sent.dir;
+      }
+      this.accumulator -= GAME_CONFIG.fixedStep;
+    }
+    this.pos = pr.pos;
+    const color = net.selfColor();
+    if (color && color !== this.colorId) {
+      this.colorId = color;
+      this.player.setTexture(charTextureKey(color), this.player.frame.name);
+    }
+    // Direção do tick em andamento (anima também nos subpassos sem envio).
+    return pr.isSynced ? this.tickDir : ZERO;
+  }
+
+  private updateRemotes(): void {
+    const list = this.interp.sample(performance.now());
+    this.lastRemote = list;
+    const seen = new Set<string>();
+    for (const r of list) {
+      seen.add(r.id);
+      let rs = this.remotes.get(r.id);
+      if (!rs) {
+        const sprite = this.add.sprite(r.pos.x, r.pos.y, charTextureKey(r.color), 'down-0').setOrigin(0.5, CHAR_FEET_Y / CHAR_H);
+        const label = this.add
+          .text(r.pos.x, r.pos.y - 24, r.name, LABEL_STYLE)
+          .setOrigin(0.5, 1)
+          .setResolution(this.cameras.main.zoom);
+        rs = { sprite, label, color: r.color };
+        this.remotes.set(r.id, rs);
+      }
+      if (rs.color !== r.color) {
+        rs.color = r.color;
+        rs.sprite.setTexture(charTextureKey(r.color), rs.sprite.frame.name);
+      }
+      rs.sprite.setPosition(r.pos.x, r.pos.y).setDepth(r.pos.y);
+      rs.label.setPosition(Math.round(r.pos.x), Math.round(r.pos.y - 23)).setDepth(100001);
+      const dir: InputDir = r.moving ? facingToDir(r.facing) : ZERO;
+      this.animateSprite(rs.sprite, r.color, dir, r.facing, () => undefined);
+    }
+    for (const [id, rs] of this.remotes) {
+      if (seen.has(id)) continue;
+      rs.sprite.destroy();
+      rs.label.destroy();
+      this.remotes.delete(id);
+    }
+  }
+
+  private animateSprite(
+    sprite: Phaser.GameObjects.Sprite,
+    color: PlayerColorId,
+    dir: InputDir,
+    current: Facing,
+    setFacing: (f: Facing) => void,
+  ): void {
+    const moving = dir.x !== 0 || dir.y !== 0;
+    let facing = current;
+    if (moving) {
+      facing = dir.x !== 0 ? (dir.x > 0 ? 'right' : 'left') : dir.y > 0 ? 'down' : 'up';
+      setFacing(facing);
+    }
+    const sheetDir: CharDir = facing === 'left' || facing === 'right' ? 'side' : facing;
+    sprite.setFlipX(facing === 'left');
+    if (moving) sprite.anims.play(walkAnimKey(color, sheetDir), true);
     else {
-      this.player.anims.stop();
-      this.player.setFrame(`${sheetDir}-0`);
+      sprite.anims.stop();
+      sprite.setFrame(`${sheetDir}-0`);
     }
   }
 
@@ -222,7 +356,9 @@ export class StationScene extends Phaser.Scene {
     const t = this.terminals.get(id);
     if (!t || t.done) return;
     t.done = true;
-    const p = STATION.props.find((pr) => pr.kind === 'console' && pr.rect.x === t.interactable.tile.x && pr.rect.y === t.interactable.tile.y);
+    const p = STATION.props.find(
+      (pr) => pr.kind === 'console' && pr.rect.x === t.interactable.tile.x && pr.rect.y === t.interactable.tile.y,
+    );
     if (p) t.image.setTexture(propTextureKey('console', p.rect.w, p.rect.h, 'done'));
     this.tweens.killTweensOf(t.marker);
     t.marker.setVisible(false);
@@ -234,10 +370,14 @@ export class StationScene extends Phaser.Scene {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as Record<string, unknown>;
     const hooks = {
+      online: !!this.opts.net,
       getPlayer: () => ({ ...this.pos }),
       teleport: (x: number, y: number) => {
-        this.pos = { x, y };
+        // Online a posição é do servidor: teleporte de teste só no treinamento.
+        if (!this.predictor) this.pos = { x, y };
       },
+      remotes: () => this.lastRemote.map((r) => ({ id: r.id, name: r.name, color: r.color, pos: { ...r.pos } })),
+      maxCorrection: () => this.predictor?.maxCorrection ?? 0,
       interactables: () =>
         [...this.terminals.values()].map((t) => ({
           id: t.interactable.id,
@@ -252,5 +392,18 @@ export class StationScene extends Phaser.Scene {
     this.cleanups.push(() => {
       if (w.__hiddenCrew === hooks) delete w.__hiddenCrew;
     });
+  }
+}
+
+function facingToDir(f: Facing): InputDir {
+  switch (f) {
+    case 'up':
+      return { x: 0, y: -1 };
+    case 'down':
+      return { x: 0, y: 1 };
+    case 'left':
+      return { x: -1, y: 0 };
+    case 'right':
+      return { x: 1, y: 0 };
   }
 }

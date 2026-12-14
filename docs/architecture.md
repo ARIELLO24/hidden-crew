@@ -15,8 +15,8 @@
                     │  protocol/ contratos Zod cliente↔servidor, máquina de fases          │
                     └───────────────▲─────────────────────────────────────────────────────┘
                                     │ valida
-                    ┌───────────────┴──── content/ ───┐      apps/server  (etapa 3, ainda não existe)
-                    │ maps/station.json               │      Node + Socket.IO autoritativo,
+                    ┌───────────────┴──── content/ ───┐      apps/server
+                    │ maps/station.json               │      Node + Socket.IO autoritativo (20 Hz),
                     │ tasks/tasks.json                │      reutilizando sim/ e protocol/
                     └─────────────────────────────────┘
 ```
@@ -30,7 +30,8 @@
 | Contratos | `packages/shared/src/protocol` | Schemas Zod `.strict()` para toda mensagem. O servidor vai validar tudo por `parseClientMessage`. |
 | Apresentação | `apps/client/src/game` | Phaser: render, câmera, entrada. Chama `stepMovement` do shared; não tem regra própria de colisão. |
 | Interface | `apps/client/src/ui`, `state` | React: menus, HUD, minigames, configurações. |
-| Transporte | `apps/client/src/network`, `apps/server` | Etapa 3. |
+| Transporte | `apps/client/src/network`, `apps/server/src/network` | Socket.IO. Toda mensagem recebida passa por `parseClientMessage` (servidor) ou pelos schemas `ServerMessages` (cliente). |
+| Salas e regras | `apps/server/src/{rooms,rules,simulation}` | Estado autoritativo em memória: jogadores, fase, relógios, fila de entradas. |
 
 ## Fluxo de um quadro (treinamento local)
 
@@ -53,8 +54,45 @@ encontrado nos testes E2E, ver `decisions.md` D-009).
 - `pixelArt: true`, `Scale.RESIZE` e zoom inteiro da câmera escolhido por `pixelZoomFor` para manter ~270px
   de altura de mundo visível em qualquer monitor (campo de visão parecido entre jogadores).
 
-## Preparação para o multiplayer (etapa 3)
+## Multiplayer (etapa 3)
 
-- Servidor autoritativo em 20 Hz executando `stepMovement` a partir de `player:input` com `seq`.
-- Cliente prevê localmente com a mesma função e reconcilia com `self.ackSeq` do snapshot.
-- Snapshots por destinatário: `self` (privado, inclui time) + `visible` (sem papel nem tarefas).
+```
+ Navegador A                                   Servidor (Node, apps/server)                     Navegador B
+ ───────────                                   ────────────────────────────                     ───────────
+ teclado → Predictor.substep (60 Hz)                                                             
+   └ a cada 3 substeps: player:input {seq,dir} ──► rate limit → Zod → Room.pushInput           
+                                                 InputQueue (dup/overflow, orçamento ≤4)        
+                                                 tick 20 Hz: applyInputTick (= 3 substeps)       
+ Predictor.reconcile(pos, ackSeq)  ◄── game:snapshot (por destinatário) ──►  RemoteInterpolator
+   reaplica entradas pendentes          self: posição, ackSeq, time*        visible: id, nome,   (atraso 100 ms)
+                                        visible: outros jogadores           cor, posição
+ room:state (lobby) ◄──────────── a cada mudança de jogadores/fase ──────────► room:state
+```
+\* `team` é sempre `null` nesta etapa; papéis chegam na etapa 4 e só aparecem em `self`.
+
+### Servidor
+- `app.ts`: servidor HTTP com `GET /health` (status, uptime, salas, jogadores) e Socket.IO anexado.
+- `network/socketServer.ts`: checagem de origem em `allowRequest` (CORS não protege o upgrade WebSocket),
+  `maxHttpBufferSize` 4 KB, token buckets por socket e por tipo de evento, contagem de violações (desconecta
+  após 40 em 10 s), eventos desconhecidos tratados como violação.
+- `rooms/RoomManager.ts`: criação com código único (alfabeto sem caracteres ambíguos), limite de salas, limpeza de
+  salas vazias ou ociosas.
+- `rooms/Room.ts`: lobby (nomes únicos, cores, pronto, anfitrião com migração), fases `LOBBY → COUNTDOWN → PLAYING →
+  FINISHED → LOBBY` validadas por `canTransition`, reconexão e `step()` por tick.
+- `simulation/tickLoop.ts`: laço de passo fixo com recuperação (até 5 ticks atrasados). `setInterval(50)` no
+  Windows rendia 16,1 ticks/s e fazia a fila de entradas crescer (ver D-014).
+- Configuração por ambiente validada com Zod (`config.ts`); `.env` opcional na raiz (`.env.example`).
+
+### Sessão e reconexão
+- `room:joined` entrega `playerId` e um token de reconexão de 256 bits; o servidor guarda só o SHA-256 e compara
+  com `timingSafeEqual`. O token é trocado a cada uso.
+- O cliente guarda `{code, token}` em `sessionStorage` (por aba). Recarregar a aba retoma a sala; outra aba é outro
+  jogador. Desconectado, o jogador fica reservado por `RECONNECT_GRACE_MS` (30 s) e depois sai da sala.
+- Uma segunda conexão com o mesmo token derruba a anterior (`RECONNECT_FAILED`).
+
+### Cliente
+- `network/OnlineSession.ts`: conexão, entrada (criar/entrar/retomar), estado para React via
+  `useSyncExternalStore`, `net:ping` a cada 2 s para latência, estimativa do relógio do servidor.
+- `network/prediction.ts` e `interpolation.ts`: puros e testados no Node.
+- `StationScene` recebe um `WorldNet` opcional: sem ele é o treinamento local; com ele usa previsão e desenha os
+  remotos interpolados com nome. A câmera desloca o centro para a área não coberta pelo painel da sala.

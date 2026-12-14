@@ -1,6 +1,16 @@
 import { expect, type Page } from '@playwright/test';
 
+export interface RemoteView {
+  id: string;
+  name: string;
+  color: string;
+  pos: { x: number; y: number };
+}
+
 export interface HookApi {
+  online: boolean;
+  remotes(): RemoteView[];
+  maxCorrection(): number;
   getPlayer(): { x: number; y: number };
   teleport(x: number, y: number): void;
   interactables(): { id: string; point: { x: number; y: number }; available: boolean; done: boolean }[];

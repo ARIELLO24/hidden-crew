@@ -5,13 +5,51 @@
 | Comando | O que roda |
 | --- | --- |
 | `pnpm lint` | ESLint (TS, React Hooks, regra que impede DOM/Phaser/React em `packages/shared`). |
-| `pnpm typecheck` | `tsc` em `shared` e `client` (strict, `noUncheckedIndexedAccess`). |
-| `pnpm test` | Vitest: unidades do `shared`. |
-| `pnpm build` | Build de produção do cliente. |
+| `pnpm typecheck` | `tsc` em `shared`, `client` e `server` (strict, `noUncheckedIndexedAccess`). |
+| `pnpm test` | Vitest: unidades de `shared`, `client` (rede) e `server` (salas, laço, integração com Socket.IO real). |
+| `pnpm build` | Build de produção do cliente (Vite) e do servidor (esbuild → `apps/server/dist/index.js`). |
 | `pnpm check` | Os quatro acima em sequência. |
-| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite sozinho). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
+| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores e contagem de 1,5 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
 
-## Resultados registrados — 2026-12-13
+## Resultados registrados — etapa 3 — 2026-12-13
+
+Mesmo ambiente das etapas 1–2 (abaixo).
+
+| Verificação | Resultado |
+| --- | --- |
+| Lint | Sem erros |
+| Typecheck | Sem erros (shared, client, server) |
+| Vitest | 8 arquivos, **84/84**: shared 41 (mapa 15, movimento 10, protocolo 9, símbolos 7), client 8 (previsão e interpolação), server 35 (sala 23, integração 9, laço 3) |
+| Build | OK. Cliente: `phaser` 1,55 MB (413 kB gzip), app 417 kB (130 kB gzip), CSS 13,7 kB. Servidor: 42,5 kB. O bundle do servidor subiu e respondeu `/health`; handshake com origem permitida 200, com origem estranha 403. |
+| Playwright | **25/25** em duas execuções completas seguidas, a frio (servidores iniciados pelo Playwright): 12 Chromium + 12 Firefox + 1 cruzado. 3,8–4,9 min. |
+| Ganchos de teste no build de produção | Ausentes |
+
+### O que o E2E multiplayer cobre (`crossbrowser.spec.ts`, Chromium + Firefox)
+Criar sala; entrar pelo código em minúsculas; lista com 2 jogadores e anfitrião; movimento de A visto por B na mesma
+posição (diferença < 0,5 px); troca de cor refletida e cor ocupada desativada; "Iniciar" desativado até todos
+prontos; contagem; partida em andamento nos dois; só o anfitrião encerra; recarregar B retoma a mesma sala como o
+mesmo jogador; anfitrião sai e B assume; correção máxima de previsão < 2 px; nenhum erro de console. Código
+inexistente volta ao formulário com "Sala não encontrada" (Chromium e Firefox).
+
+### Integração do servidor (Vitest, Socket.IO real)
+Health check; origem não permitida recusada (polling e WebSocket); dois clientes criam/entram e sincronizam
+movimento; mensagens inválidas, eventos desconhecidos e ações fora da sala rejeitados; papel, posição ou conclusão
+vindos do cliente não são aceitos; limite de taxa e desconexão por abuso; só o anfitrião inicia e a contagem leva a
+PLAYING; reconexão com token mantém id e posição; sair da sala libera o lugar. Rotação do token e token inválido
+são cobertos em `room.test.ts`. **Sem teste automatizado:** derrubar a sessão antiga quando o mesmo token conecta de novo.
+
+### Banda e ritmo (servidor de produção, bots Socket.IO andando o tempo todo, 10 s)
+Medido no nível de pacote do Engine.IO (sem o cabeçalho de quadro WebSocket, 2–4 bytes).
+
+| Jogadores | Snapshots/s por cliente | Maior snapshot | Download por cliente | Upload por cliente | Saída total do servidor |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 20,0 | 671 B | 12,5 KB/s | 0,8 KB/s | 50 KB/s |
+| 10 | 20,0 | 1 476 B | 27,6 KB/s | 0,8 KB/s | 276 KB/s |
+
+Latência exibida no lobby (ida e volta de `net:ping`, mesma máquina): 14–44 ms. É só um indicador local; não mede
+rede real.
+
+## Resultados registrados — etapas 1–2 — 2026-12-13
 
 Ambiente: Windows 11, Node 22.17.1, i7-1255U, 13 GB RAM, Intel Iris Xe.
 
@@ -38,7 +76,7 @@ Ambiente: Windows 11, Node 22.17.1, i7-1255U, 13 GB RAM, Intel Iris Xe.
 - **Fases**: ciclo previsto válido; atalhos bloqueados; movimento só em `PLAYING`.
 
 ### Cobertura E2E
-Menu sem erros de console; botões online desativados; "Como jogar" com Esc; troca de tecla de interação (rejeita
+(Etapas 1–2) Menu sem erros de console; botões online (hoje habilitados); "Como jogar" com Esc; troca de tecla de interação (rejeita
 reservada, persiste após recarregar, funciona no jogo); sem overflow horizontal em 375 e 768 px; movimento com WASD e
 setas; parada na parede norte do Átrio; tarefa abre, bloqueia movimento, erro zera, conclui e marca o terminal;
 Esc fecha tarefa sem concluir; terminal offline não abre; treinamento completo → resumo → menu; pausa bloqueia
@@ -60,3 +98,6 @@ jogadores remotos, iluminação e campo de visão.
 - Leitores de tela reais (NVDA/VoiceOver).
 - Navegadores reais com perfis do usuário (apenas Playwright headless).
 - Mobile: apenas o menu foi checado em 375 px; o jogo não tem controles de toque (limitação registrada).
+- Rede real (Wi-Fi/internet, perda de pacote): só testado na mesma máquina.
+- Mais de 2 navegadores reais na mesma sala; 10 jogadores só com bots sem interface.
+- FPS com jogadores remotos não foi medido de novo (o lobby com 2 jogadores parece fluido, mas não há número).

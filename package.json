@@ -7,13 +7,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @hidden-crew/client dev",
+    "dev": "pnpm --parallel --filter @hidden-crew/client --filter @hidden-crew/server dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "dev:client": "pnpm --filter @hidden-crew/client dev",
+    "dev:server": "pnpm --filter @hidden-crew/server dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -25,5 +27,10 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }

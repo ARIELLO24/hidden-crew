@@ -25,13 +25,13 @@ export function MainMenu({ onNavigate }: { onNavigate: (s: Screen) => void }) {
           </button>
           <div className="menu__online" role="group" aria-labelledby="online-label">
             <p id="online-label" className="menu__online-label">
-              Partida online <span className="tag">em construção</span>
+              Partida online <span className="tag">protótipo</span>
             </p>
             <div className="menu__online-buttons">
-              <button type="button" className="btn" disabled aria-describedby="online-label">
+              <button type="button" className="btn" onClick={() => onNavigate('create')}>
                 Criar sala
               </button>
-              <button type="button" className="btn" disabled aria-describedby="online-label">
+              <button type="button" className="btn" onClick={() => onNavigate('join')}>
                 Entrar com código
               </button>
             </div>
@@ -52,7 +52,7 @@ export function MainMenu({ onNavigate }: { onNavigate: (s: Screen) => void }) {
       </aside>
 
       <footer className="menu__footer">
-        <span>Protótipo · etapa 2 de 7</span>
+        <span>Protótipo · etapa 3 de 7</span>
         <span>Arte, mapa e código originais</span>
       </footer>
     </div>
