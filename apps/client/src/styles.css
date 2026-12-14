@@ -1004,6 +1004,21 @@ kbd {
   flex-direction: column;
   gap: 4px;
 }
+.meeting__players .btn {
+  margin-left: auto;
+}
+.meeting__name {
+  flex: 1;
+}
+.meeting__vote {
+  margin-top: 10px;
+}
+.meeting__outcome {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--ochre);
+  background: var(--surface-2);
+}
 .meeting__compose select {
   margin: 4px 0 10px;
   padding: 6px;

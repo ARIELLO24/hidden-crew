@@ -53,6 +53,8 @@ export interface MatchPlayer {
   active: boolean;
   /** Saiu da sala durante a partida: conta como fora de ação, mas o papel aparece no resultado. */
   left: boolean;
+  /** Retirado por votação. */
+  ejected: boolean;
   tasks: AssignedTask[];
   open: OpenTask | null;
   deactivateReadyAt: number;
@@ -127,6 +129,7 @@ export class Match {
         team,
         active: true,
         left: false,
+        ejected: false,
         tasks,
         open: null,
         deactivateReadyAt: now + this.rules.initialCooldownMs,
@@ -332,6 +335,21 @@ export class Match {
   }
 
   /** Jogador saiu de vez da sala: deixa de contar para vitória e progresso (fica no registro). */
+  /** Removido por votação: vira espectador, sem sinalizador. Tarefas pendentes saem do total. */
+  eject(id: string): void {
+    const p = this.players.get(id);
+    if (!p) return;
+    p.active = false;
+    p.ejected = true;
+    p.open = null;
+    this.releaseHolds(id);
+  }
+
+  /** Ids dos jogadores ainda ativos (podem falar e votar). */
+  activeIds(): Set<string> {
+    return new Set([...this.players.values()].filter((p) => p.active).map((p) => p.id));
+  }
+
   removePlayer(id: string): void {
     const p = this.players.get(id);
     if (!p) return;

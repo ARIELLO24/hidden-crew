@@ -61,7 +61,7 @@ test('dois navegadores (Chromium + Firefox): sala, sincronia, início, recarga e
       await expect(result).toContainText('Os infiltrados igualaram a tripulação ativa.');
       await expect(result.getByText('Infiltrados', { exact: true })).toHaveCount(1);
     }
-    await expect(b.getByText('Aguardando o anfitrião voltar ao lobby…')).toBeVisible();
+    await expect(b.getByText('Aguardando o anfitrião escolher revanche ou voltar ao lobby…')).toBeVisible();
     await a.getByRole('button', { name: 'Voltar ao lobby' }).click();
     await expect(b.getByRole('button', { name: 'Estou pronto' })).toBeVisible();
 

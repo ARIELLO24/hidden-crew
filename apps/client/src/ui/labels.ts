@@ -1,4 +1,4 @@
-import { MEETING_PHRASES, type ConsoleAction, type SabotageKind } from '@hidden-crew/shared';
+import { MEETING_PHRASES, type ConsoleAction, type SabotageKind, type VoteOutcomeKind } from '@hidden-crew/shared';
 
 /** Textos da interface para os conceitos da partida (um só lugar para revisar o português). */
 
@@ -45,6 +45,20 @@ export const END_REASON_TEXT = {
   sabotage: 'O prazo da restauração acabou.',
   abandoned: 'A partida foi abandonada.',
 } as const;
+
+/** Desfecho da votação. O papel de quem saiu não é revelado. */
+export function outcomeText(kind: VoteOutcomeKind, ejectedName: string): string {
+  switch (kind) {
+    case 'ejected':
+      return `A votação retirou ${ejectedName} da estação. O papel continua em segredo.`;
+    case 'tie':
+      return 'Empate na votação: ninguém sai da estação.';
+    case 'skip':
+      return 'A maioria pulou o voto: ninguém sai da estação.';
+    case 'no-votes':
+      return 'Ninguém votou: ninguém sai da estação.';
+  }
+}
 
 export const TEAM_TEXT = { crew: 'Tripulação', infiltrator: 'Infiltrados' } as const;
 

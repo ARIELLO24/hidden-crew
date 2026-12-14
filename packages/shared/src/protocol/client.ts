@@ -26,8 +26,10 @@ export const ClientMessages = {
   'lobby:ready': z.object({ ready: z.boolean() }).strict(),
   'lobby:color': z.object({ color: ColorIdSchema }).strict(),
   'lobby:start': z.object({}).strict(),
-  /** Anfitrião encerra a partida e devolve todos ao lobby (revanche completa na etapa 5). */
+  /** Anfitrião encerra a partida e devolve todos ao lobby. */
   'lobby:return': z.object({}).strict(),
+  /** Anfitrião, no resultado: nova partida com os mesmos jogadores conectados (contagem começa na hora). */
+  'match:rematch': z.object({}).strict(),
   'player:input': z.object({ seq: SeqSchema, dir: InputDirSchema }).strict(),
   /** Usar terminal/console do mapa ou relatar um sinalizador (id do interativo ou do sinalizador). */
   'player:interact': z.object({ seq: SeqSchema, targetId: z.string().min(1).max(64) }).strict(),
@@ -37,6 +39,7 @@ export const ClientMessages = {
   'sabotage:start': z.object({ seq: SeqSchema, kind: z.enum(SABOTAGE_KINDS) }).strict(),
   /** Frase predefinida na reunião, opcionalmente sobre um jogador. */
   'meeting:phrase': z.object({ seq: SeqSchema, phraseId: PhraseIdSchema, about: PlayerIdSchema.optional() }).strict(),
+  /** Voto na fase VOTING: um jogador ativo ou 'skip' (pular). Um voto por jogador, sem troca. */
   'vote:cast': z.object({ seq: SeqSchema, target: z.union([PlayerIdSchema, z.literal('skip')]) }).strict(),
   /** Medição de latência: o servidor devolve o mesmo valor em net:pong. */
   'net:ping': z.object({ t: z.number().finite().nonnegative() }).strict(),

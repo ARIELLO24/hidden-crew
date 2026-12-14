@@ -1,6 +1,7 @@
 import station from '@hidden-crew/content/maps/station.json' with { type: 'json' };
-import { compileMap, type ServerEvent, type ServerPayload } from '@hidden-crew/shared';
-import { Room, type RoomConfig } from '../src/rooms/Room.js';
+import { expect } from 'vitest';
+import { MATCH_CONFIG, compileMap, type ServerEvent, type ServerPayload } from '@hidden-crew/shared';
+import { Room, type PlayerState, type RoomConfig } from '../src/rooms/Room.js';
 import { RoomManager, type ManagerConfig } from '../src/rooms/RoomManager.js';
 
 export const MAP = compileMap(station);
@@ -12,6 +13,7 @@ export const ROOM_CFG: RoomConfig & ManagerConfig = {
   reconnectGraceMs: 30_000,
   countdownMs: 5_000,
   meetingMs: 30_000,
+  votingMs: 30_000,
   roomIdleTimeoutMs: 30 * 60_000,
 };
 
@@ -68,4 +70,32 @@ export function addN(room: Room, n: number) {
     out.push(r);
   }
   return out;
+}
+
+type Snap = ServerPayload<'game:snapshot'>;
+
+/** Sala já em PLAYING, com tripulação e infiltrados identificados. */
+export function started(n = 4, cfg: Parameters<typeof makeRoom>[0] = {}) {
+  const { room, env } = makeRoom({ minPlayersToStart: 1, countdownMs: 0, meetingMs: 5_000, votingMs: 5_000, ...cfg });
+  const players = addN(room, n).map((r) => r.player);
+  players.forEach((p) => room.setReady(p.id, true));
+  room.start(players[0]!.id);
+  env.advance(1);
+  room.step();
+  expect(room.phase).toBe('PLAYING');
+  const m = room.match!;
+  const inf = players.filter((p) => m.teamOf(p.id) === 'infiltrator');
+  const crew = players.filter((p) => m.teamOf(p.id) === 'crew');
+  const snap = (p: PlayerState) => room.snapshotFor(p.id) as Snap;
+  return { room, env, players, inf, crew, m, snap };
+}
+
+/** Discussão e votação esgotam o tempo sem votos, depois a resolução. */
+export function endMeeting(room: Room, env: ReturnType<typeof fakeEnv>) {
+  env.advance(5_000);
+  room.step();
+  env.advance(5_000);
+  room.step();
+  env.advance(MATCH_CONFIG.resolutionDurationMs);
+  room.step();
 }

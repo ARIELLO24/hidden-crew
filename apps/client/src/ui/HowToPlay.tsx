@@ -14,12 +14,16 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           Quem encontrar um sinalizador de desativação pode relatá-lo; cada pessoa também tem uma reunião de emergência no console do
-          Átrio. Na reunião todos conversam com frases prontas. A tripulação vence ao completar as tarefas; os infiltrados vencem ao
-          igualar o número de tripulantes ativos ou se o desafio de restauração não for resolvido a tempo.
+          Átrio. Na reunião todos conversam com frases prontas e depois votam: cada pessoa ativa tem um voto (ou pula), sem troca.
+          Sai da estação quem tiver mais votos que qualquer outro e mais que os pulos; empate não tira ninguém, e o papel de quem
+          sai continua em segredo até o fim.
+        </p>
+        <p>
+          A tripulação vence ao completar as tarefas ou tirar todos os infiltrados; os infiltrados vencem ao igualar o número de
+          tripulantes ativos ou se o desafio de restauração não for resolvido a tempo. No fim, o anfitrião pode pedir revanche.
         </p>
         <p className="note">
-          Protótipo: a votação nas reuniões chega na próxima etapa. Por enquanto a reunião termina sem ninguém removido. As três
-          tarefas também podem ser praticadas no treinamento local.
+          As três tarefas também podem ser praticadas no treinamento local.
         </p>
 
         <h2>Controles</h2>

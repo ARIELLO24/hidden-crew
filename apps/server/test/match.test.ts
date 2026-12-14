@@ -1,25 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MATCH_CONFIG, type ServerPayload, type TaskView } from '@hidden-crew/shared';
+import { MATCH_CONFIG, type TaskView } from '@hidden-crew/shared';
 import type { PlayerState, Room } from '../src/rooms/Room.js';
-import { MAP, addN, makeRoom } from './helpers.js';
-
-type Snap = ServerPayload<'game:snapshot'>;
-
-/** Sala já em PLAYING, com tripulação e infiltrados identificados. */
-function started(n = 4, cfg: Parameters<typeof makeRoom>[0] = {}) {
-  const { room, env } = makeRoom({ minPlayersToStart: 1, countdownMs: 0, meetingMs: 5_000, ...cfg });
-  const players = addN(room, n).map((r) => r.player);
-  players.forEach((p) => room.setReady(p.id, true));
-  room.start(players[0]!.id);
-  env.advance(1);
-  room.step();
-  expect(room.phase).toBe('PLAYING');
-  const m = room.match!;
-  const inf = players.filter((p) => m.teamOf(p.id) === 'infiltrator');
-  const crew = players.filter((p) => m.teamOf(p.id) === 'crew');
-  const snap = (p: PlayerState) => room.snapshotFor(p.id) as Snap;
-  return { room, env, players, inf, crew, m, snap };
-}
+import { MAP, endMeeting, started } from './helpers.js';
 
 const point = (id: string) => MAP.interactables.find((i) => i.id === id)!.point;
 /** Coloca o jogador 14 px abaixo do ponto de interação. */
@@ -280,6 +262,9 @@ describe('reuniões', () => {
 
     env.advance(5_000);
     room.step();
+    expect(room.phase).toBe('VOTING');
+    env.advance(5_000);
+    room.step();
     expect(room.phase).toBe('RESOLUTION');
     env.advance(MATCH_CONFIG.resolutionDurationMs);
     room.step();
@@ -294,10 +279,8 @@ describe('reuniões', () => {
     const c = crew[0]!;
     standAt(c, 'console-meeting');
     expect(room.interact(c.id, 'console-meeting').ok).toBe(true);
-    env.advance(5_000);
-    room.step();
-    env.advance(MATCH_CONFIG.resolutionDurationMs);
-    room.step();
+    endMeeting(room, env);
+    expect(room.phase).toBe('PLAYING');
     standAt(c, 'console-meeting');
     expect(room.interact(c.id, 'console-meeting')).toMatchObject({ ok: false, code: 'NOT_ALLOWED' });
   });

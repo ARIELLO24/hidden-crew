@@ -1,6 +1,40 @@
 # Progresso
 
-## Estado atual — 2026-12-13 — Etapa 4 concluída (aguardando revisão e autorização de commit)
+## Estado atual — 2026-12-13 — Etapa 5 concluída (aguardando revisão e autorização de commit)
+
+Branch `etapa-5-votacao` (a partir de `master` = `19333d9`).
+
+### Concluído
+- Votação depois da discussão: um voto por jogador ativo ou pular, sem troca e sem votar em si; término antecipado.
+- Apuração pura (`rules/voting.ts`): maioria simples, empate e "pular" não removem; abstenção; votos de/em quem saiu descartados.
+- Retirado por votação vira espectador; papel só revelado no fim (`ejected` no resultado).
+- Vitória avaliada no fim da resolução, depois que todos veem o desfecho.
+- Desconexão e reconexão durante a votação.
+- Revanche pelo anfitrião (`match:rematch`).
+- Interface: botões de voto, "✓ votou", seu voto, desfecho com votos abertos, botão Revanche. "Como jogar" atualizado.
+
+### Arquivos alterados/criados
+`apps/server/src/{rules/{voting,match}.ts,rooms/Room.ts,config.ts,network/socketServer.ts}`, `apps/server/test/{voting.test.ts,helpers.ts,match.test.ts,integration.test.ts}`,
+`packages/shared/src/{config/index.ts,protocol/{client,server}.ts}`, `packages/shared/test/protocol.test.ts`,
+`apps/client/src/{network/OnlineSession.ts,ui/{labels.ts,online/{MeetingOverlay,ResultOverlay}.tsx,HowToPlay.tsx,MainMenu.tsx},styles.css}`,
+`tests/e2e/{match.spec,crossbrowser.spec,bots}.ts`, `playwright.config.ts`, `.env.example`, `docs/**`, `README.md`.
+
+### Resultados reais
+Ver `docs/testing.md`: `pnpm check` com saída 0 (134 testes, build OK) e 27/27 E2E.
+
+### Pendências conhecidas
+- Commit da etapa 5 no branch `etapa-5-votacao` aguardando autorização.
+- Balanceamento inicial não testado com pessoas; banda e FPS não medidos de novo desde a etapa 3/2.
+- Derrubar sessão duplicada segue sem teste automatizado.
+- Sem áudio, sem tutorial interativo, arte procedural a refinar (etapa 6).
+
+### Próximo passo
+Etapa 6: arte original refinada, efeitos sonoros originais, tutorial, acessibilidade (axe/Lighthouse, foco, leitores
+de tela) e polimento; medir de novo FPS e banda.
+
+## Etapa 4 — 2026-12-13
+
+Commit `19333d9`, integrado ao `master`.
 
 Branch `etapa-4-papeis` (a partir de `master` = `f686977`, etapa 3 já integrada).
 
@@ -26,9 +60,7 @@ Branch `etapa-4-papeis` (a partir de `master` = `f686977`, etapa 3 já integrada
 Ver `docs/testing.md`: `pnpm check` com saída 0 (120 testes unitários/integração, build OK) e 27/27 E2E.
 
 ### Pendências conhecidas
-- Commit da etapa 4 no branch `etapa-4-papeis` aguardando autorização.
-- Votação: a fase VOTING existe mas termina na hora, sem remover ninguém (etapa 5).
-- Reconexão durante a reunião reenvia o estado, mas falta teste de desconexão durante votação (etapa 5).
+- (Resolvido na etapa 5) Votação e desconexão durante a votação.
 - Balanceamento (raios, recargas, prazos) é inicial e não foi testado com pessoas.
 - Banda e FPS não foram medidos de novo com campo de visão e escuridão.
 - Derrubar sessão duplicada segue sem teste automatizado.

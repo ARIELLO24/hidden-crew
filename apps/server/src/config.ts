@@ -17,6 +17,8 @@ const EnvSchema = z
     COUNTDOWN_MS: int(0, 60_000, 5_000),
     /** Duração da discussão nas reuniões. */
     MEETING_MS: int(1_000, 300_000, MATCH_CONFIG.meetingDurationMs),
+    /** Duração da votação. */
+    VOTING_MS: int(1_000, 300_000, MATCH_CONFIG.votingDurationMs),
     ROOM_IDLE_TIMEOUT_MS: int(60_000, 24 * 3_600_000, 30 * 60_000),
     LOG_LEVEL: z.enum(['silent', 'info', 'debug']).default('info'),
   })
@@ -34,6 +36,7 @@ export interface ServerConfig {
   reconnectGraceMs: number;
   countdownMs: number;
   meetingMs: number;
+  votingMs: number;
   roomIdleTimeoutMs: number;
   logLevel: 'silent' | 'info' | 'debug';
 }
@@ -57,6 +60,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     reconnectGraceMs: e.RECONNECT_GRACE_MS,
     countdownMs: e.COUNTDOWN_MS,
     meetingMs: e.MEETING_MS,
+    votingMs: e.VOTING_MS,
     roomIdleTimeoutMs: e.ROOM_IDLE_TIMEOUT_MS,
     logLevel: e.LOG_LEVEL,
   };

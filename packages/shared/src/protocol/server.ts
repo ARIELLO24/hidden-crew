@@ -101,6 +101,11 @@ export const SelfStateSchema = z.object({
   emergencyLeft: z.number().int().nonnegative(),
 });
 
+export const VoteTargetSchema = z.union([PlayerIdSchema, z.literal('skip')]);
+/** ejected: maioria simples num jogador; tie: empate no topo; skip: pular igualou ou venceu; no-votes: ninguém votou. */
+export const VOTE_OUTCOMES = ['ejected', 'tie', 'skip', 'no-votes'] as const;
+export type VoteOutcomeKind = (typeof VOTE_OUTCOMES)[number];
+
 export const ServerMessages = {
   'room:joined': z.object({
     code: RoomCodeSchema,
@@ -143,6 +148,20 @@ export const ServerMessages = {
     /** Jogadores ativos (podem falar). Espectadores não aparecem. */
     speakers: z.array(PlayerIdSchema),
     lines: z.array(z.object({ from: PlayerIdSchema, phraseId: PhraseIdSchema, about: PlayerIdSchema.nullable() })),
+    /** Etapa da reunião (acompanha a fase MEETING / VOTING / RESOLUTION). */
+    stage: z.enum(['discussion', 'voting', 'resolution']),
+    /** Quem já votou (não em quem). */
+    voted: z.array(PlayerIdSchema),
+    /** O voto do próprio destinatário, para reconexão. */
+    myVote: VoteTargetSchema.nullable(),
+    /** Só na resolução: votos abertos e o desfecho. O papel do removido não é revelado. */
+    outcome: z
+      .object({
+        kind: z.enum(VOTE_OUTCOMES),
+        ejectedId: PlayerIdSchema.nullable(),
+        votes: z.array(z.object({ from: PlayerIdSchema, target: VoteTargetSchema })),
+      })
+      .nullable(),
   }),
   /** Fim da partida: vencedor, motivo e papéis revelados. */
   'match:result': z.object({
@@ -156,6 +175,7 @@ export const ServerMessages = {
         team: TeamSchema,
         active: z.boolean(),
         left: z.boolean(),
+        ejected: z.boolean(),
       }),
     ),
   }),

@@ -69,7 +69,7 @@ encontrado nos testes E2E, ver `decisions.md` D-009).
  room:state (lobby) ◄──────────── a cada mudança de jogadores/fase ──────────► room:state
 ```
 \* `team`, aliados, tarefas e recargas só aparecem em `self`. `visible` e `beacons` passam pelo filtro de visão.
-Mensagens privadas extras: `task:state` (tarefa aberta), `meeting:state` (reunião, para todos) e `match:result`
+Mensagens privadas extras: `task:state` (tarefa aberta), `meeting:state` (reunião para todos, com `myVote` só do destinatário e votos abertos só na resolução) e `match:result`
 (fim, com papéis revelados).
 
 ### Servidor
@@ -82,6 +82,7 @@ Mensagens privadas extras: `task:state` (tarefa aberta), `meeting:state` (reuni�
 - `rooms/Room.ts`: lobby (nomes únicos, cores, pronto, anfitrião com migração), fases validadas por `canTransition`
   (incluindo reunião → resolução → jogo e fim), reconexão (`welcome` reenvia reunião, tarefa aberta e resultado),
   snapshots por destinatário com campo de visão e `step()` por tick.
+- `rules/voting.ts`: apuração pura dos votos (maioria, empate, pular, abstenção, votos descartados).
 - `rules/match.ts`: estado secreto da partida (papéis, tarefas e sessões abertas, desativações, sinalizadores,
   sabotagens, reuniões de emergência) e a checagem de vitória em ordem fixa. Sem sockets nem fases.
 - `simulation/tickLoop.ts`: laço de passo fixo com recuperação (até 5 ticks atrasados). `setInterval(50)` no

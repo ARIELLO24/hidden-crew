@@ -9,7 +9,35 @@
 | `pnpm test` | Vitest: unidades de `shared`, `client` (rede) e `server` (salas, laço, integração com Socket.IO real). |
 | `pnpm build` | Build de produção do cliente (Vite) e do servidor (esbuild → `apps/server/dist/index.js`). |
 | `pnpm check` | Os quatro acima em sequência. |
-| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores, contagem de 1,5 s e reunião de 10 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
+| `pnpm test:e2e` | Playwright em Chromium e Firefox (sobe o Vite e o servidor de jogo sozinho, com mínimo de 2 jogadores, contagem de 1,5 s, discussão de 10 s e votação de 15 s). Na primeira vez: `pnpm exec playwright install chromium firefox`. |
+
+## Resultados registrados — etapa 5 — 2026-12-13
+
+| Verificação | Resultado |
+| --- | --- |
+| `pnpm check` | Código de saída 0 |
+| Vitest | 12 arquivos, **134/134**: shared 56, client 8, server 70 (partida 20, votação 14, sala 23, integração 10, laço 3) |
+| Build | OK. App 448 kB (139 kB gzip), CSS 19 kB, servidor 83 kB. Ganchos de teste ausentes no bundle. |
+| Playwright | **27/27** a frio, 5,0 min. `match.spec.ts` repetido mais 5× no Chromium (`--repeat-each=5`): 5/5, com os dois ramos de papel exercitados (4× navegador na tripulação, 1× navegador infiltrado; o ramo aparece como anotação `ramo` no relatório). |
+
+### O que a etapa 5 acrescenta
+- **Apuração (`voting.test.ts`)**: maioria simples, abstenção, empate, "pular" igual ou maior, sem votos, votos de/em
+  quem saiu descartados.
+- **Votação na sala**: voto fora da fase (WRONG_PHASE), repetido, em si, em espectador, de espectador (NOT_ALLOWED);
+  quem votou é público e em quem não; término antecipado quando todos votam; vitória só depois da resolução
+  (infiltrado retirado → tripulação; tripulante retirado levando à paridade → infiltrados); empate não remove;
+  removido vira espectador e aparece como `ejected` no resultado.
+- **Desconexão na votação**: desconectado não é esperado e o voto dado conta; quem expira tem os votos descartados;
+  reconexão reenvia a votação com o próprio voto.
+- **Revanche**: só anfitrião, só no resultado, recusada sem jogadores conectados suficientes; nova partida com os conectados.
+- **Integração**: `vote:cast` fora da votação, `match:rematch` fora do resultado e voto com campo extra recusados via Socket.IO real.
+- **E2E**: discussão → votação pela interface → voto repetido de um bot recusado → desfecho com votos abertos →
+  resultado ("retirado na votação") → revanche com novo papel revelado.
+- Verificação visual manual: telas de votação, "✓ votou", desfecho e resultado com revanche (1440×900), sem erros de página.
+
+### Não verificado na etapa 5
+- Banda e FPS com campo de visão e escuridão seguem sem nova medição.
+- Partida só com humanos em 4 navegadores.
 
 ## Resultados registrados — etapa 4 — 2026-12-13
 

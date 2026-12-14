@@ -206,6 +206,12 @@ export class OnlineSession {
   returnToLobby(): void {
     this.emit('lobby:return', {});
   }
+  rematch(): void {
+    this.emit('match:rematch', {});
+  }
+  vote(target: string): void {
+    this.emit('vote:cast', { seq: ++this.actionSeq, target });
+  }
   interact(targetId: string): void {
     this.emit('player:interact', { seq: ++this.actionSeq, targetId });
   }

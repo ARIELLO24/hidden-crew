@@ -22,6 +22,7 @@ import type { ServerConfig } from '../config.js';
 import { silentLogger, type Logger } from '../logger.js';
 import { canStart, isNameTaken, pickColor } from '../rules/lobby.js';
 import { Match, type EndReason, type MeetingRequest, type Team } from '../rules/match.js';
+import { tallyVotes, type VoteOutcome, type VoteTarget } from '../rules/voting.js';
 import { InputQueue } from '../simulation/inputQueue.js';
 import { generatePlayerId, generateToken, hashToken, tokenMatches } from './ids.js';
 
@@ -54,7 +55,7 @@ const fail = (code: ServerErrorCode, message: string) => ({ ok: false as const, 
 
 export type RoomConfig = Pick<
   ServerConfig,
-  'maxPlayersPerRoom' | 'minPlayersToStart' | 'reconnectGraceMs' | 'countdownMs' | 'meetingMs'
+  'maxPlayersPerRoom' | 'minPlayersToStart' | 'reconnectGraceMs' | 'countdownMs' | 'meetingMs' | 'votingMs'
 > & {
   /** Ajustes de balanceamento (testes usam recargas curtas). */
   matchRules?: Partial<MatchRules>;
@@ -75,7 +76,12 @@ interface MeetingState {
   reportedColor: PlayerColorId | null;
   endsAt: number;
   lines: { from: string; phraseId: string; about: string | null }[];
+  /** Ordem de chegada preservada (Map). Votos não mudam depois de enviados. */
+  votes: Map<string, VoteTarget>;
+  outcome: VoteOutcome | null;
 }
+
+const STAGE = { MEETING: 'discussion', VOTING: 'voting', RESOLUTION: 'resolution' } as const;
 
 type MatchResult = ServerPayload<'match:result'>;
 const IN_GAME: readonly Phase[] = ['PLAYING', 'MEETING', 'VOTING', 'RESOLUTION'];
@@ -175,6 +181,7 @@ export class Room {
     this.log.info('player.leave', { room: this.code, players: this.players.size });
     this.ensureHost();
     this.broadcastState();
+    this.broadcastMeeting();
   }
 
   isEmpty(): boolean {
@@ -222,6 +229,28 @@ export class Room {
     if (playerId !== this.hostId) return fail('NOT_HOST', 'Só o anfitrião pode encerrar.');
     if (!IN_GAME.includes(this.phase) && this.phase !== 'FINISHED') return fail('WRONG_PHASE', 'Não há partida em andamento.');
     if (this.phase !== 'FINISHED') this.setPhase('FINISHED');
+    this.resetToLobby();
+    this.broadcastState();
+    return { ok: true };
+  }
+
+  /**
+   * Revanche: do resultado direto para a contagem, com todos os conectados prontos.
+   * Quem não quiser jogar pode sair durante a contagem (que volta ao lobby se faltar gente).
+   */
+  rematch(playerId: string): Result {
+    if (playerId !== this.hostId) return fail('NOT_HOST', 'Só o anfitrião pode pedir revanche.');
+    if (this.phase !== 'FINISHED') return fail('WRONG_PHASE', 'A revanche só existe depois do resultado.');
+    const connected = [...this.players.values()].filter((p) => p.connected).length;
+    if (connected < this.cfg.minPlayersToStart)
+      return fail('CANNOT_START', `São necessários pelo menos ${this.cfg.minPlayersToStart} jogadores conectados.`);
+    this.resetToLobby();
+    for (const p of this.players.values()) p.ready = p.connected;
+    this.log.info('match.rematch', { room: this.code });
+    return this.start(playerId);
+  }
+
+  private resetToLobby(): void {
     this.setPhase('LOBBY');
     this.phaseEndsAt = null;
     this.match = null;
@@ -231,8 +260,6 @@ export class Room {
       p.ready = false;
       p.pos = { ...this.spawnPos(p.spawnIndex) };
     }
-    this.broadcastState();
-    return { ok: true };
   }
 
   // ---------- Partida ----------
@@ -283,7 +310,8 @@ export class Room {
 
   phrase(playerId: string, phraseId: string, about?: string): Result {
     const m = this.meeting;
-    if (!m || this.phase !== 'MEETING' || !this.match) return fail('WRONG_PHASE', 'Só durante a reunião.');
+    if (!m || (this.phase !== 'MEETING' && this.phase !== 'VOTING') || !this.match)
+      return fail('WRONG_PHASE', 'Só durante a discussão e a votação.');
     if (!this.match.isActive(playerId)) return fail('NOT_ALLOWED', 'Espectadores não falam na reunião.');
     if (about !== undefined && !this.players.has(about)) return fail('NOT_ALLOWED', 'Jogador desconhecido.');
     const mine = m.lines.filter((l) => l.from === playerId).length;
@@ -293,9 +321,25 @@ export class Room {
     return { ok: true };
   }
 
+  /** Um voto por jogador ativo, só na fase VOTING; em outro jogador ativo ou "pular". */
+  vote(playerId: string, target: VoteTarget): Result {
+    const m = this.meeting;
+    if (!m || this.phase !== 'VOTING' || !this.match) return fail('WRONG_PHASE', 'Só durante a votação.');
+    if (!this.match.isActive(playerId)) return fail('NOT_ALLOWED', 'Espectadores não votam.');
+    if (m.votes.has(playerId)) return fail('NOT_ALLOWED', 'Você já votou.');
+    if (target !== 'skip') {
+      if (target === playerId) return fail('NOT_ALLOWED', 'Não é possível votar em si mesmo.');
+      if (!this.match.isActive(target)) return fail('NOT_ALLOWED', 'Esse jogador não pode receber votos.');
+    }
+    m.votes.set(playerId, target);
+    this.touch();
+    this.broadcastMeeting();
+    return { ok: true };
+  }
+
   /** Reenvia o estado privado depois de (re)entrar: reunião, tarefa aberta e resultado. */
   welcome(playerId: string): void {
-    if (this.meeting) this.transport.send(playerId, 'meeting:state', this.meetingPayload());
+    if (this.meeting) this.transport.send(playerId, 'meeting:state', this.meetingPayload(playerId));
     const view = this.match?.taskViewOf(playerId);
     if (view) this.transport.send(playerId, 'task:state', view);
     if (this.result && this.phase === 'FINISHED') this.transport.send(playerId, 'match:result', this.result);
@@ -363,21 +407,50 @@ export class Room {
       const r = match.update(this.players, now);
       for (const c of r.closed) this.transport.send(c.id, 'task:state', c.view);
     } else if (this.phase === 'MEETING' && now >= (this.phaseEndsAt ?? now)) {
-      // Votação chega na etapa 5: por ora a reunião passa direto ao resultado, sem remoção.
       this.setPhase('VOTING');
-      this.setPhase('RESOLUTION');
-      this.phaseEndsAt = now + match.rules.resolutionDurationMs;
+      this.setMeetingEnd(now + this.cfg.votingMs);
       this.broadcastState();
+      this.broadcastMeeting();
+    } else if (this.phase === 'VOTING' && (now >= (this.phaseEndsAt ?? now) || this.everyoneVoted(match))) {
+      this.resolveVotes(match, now);
     } else if (this.phase === 'RESOLUTION' && now >= (this.phaseEndsAt ?? now)) {
+      // A vitória só é avaliada depois que todos viram o resultado da votação.
+      const win = match.checkWin(now);
+      if (win) return this.finish(match, win.winner, win.reason);
       this.setPhase('PLAYING');
       this.phaseEndsAt = null;
       this.meeting = null;
       match.onMeetingEnd(now);
       this.broadcastState();
     }
-    if (!IN_GAME.includes(this.phase)) return;
+    if (this.phase !== 'PLAYING') return;
     const win = match.checkWin(now);
     if (win) this.finish(match, win.winner, win.reason);
+  }
+
+  /** Votação acaba antes do prazo quando todos os ativos conectados já votaram. */
+  private everyoneVoted(match: Match): boolean {
+    const m = this.meeting;
+    if (!m) return true;
+    const waiting = [...this.players.values()].filter((p) => p.connected && match.isActive(p.id) && !m.votes.has(p.id));
+    return waiting.length === 0;
+  }
+
+  private resolveVotes(match: Match, now: number): void {
+    const m = this.meeting;
+    if (!m) return;
+    m.outcome = tallyVotes(m.votes, match.activeIds());
+    if (m.outcome.ejectedId) match.eject(m.outcome.ejectedId);
+    this.setPhase('RESOLUTION');
+    this.setMeetingEnd(now + match.rules.resolutionDurationMs);
+    this.log.info('match.vote', { room: this.code, outcome: m.outcome.kind });
+    this.broadcastState();
+    this.broadcastMeeting();
+  }
+
+  private setMeetingEnd(at: number): void {
+    this.phaseEndsAt = at;
+    if (this.meeting) this.meeting.endsAt = at;
   }
 
   private startMeeting(req: MeetingRequest): void {
@@ -397,6 +470,8 @@ export class Room {
       reportedColor: req.reason === 'report' ? req.beacon.color : null,
       endsAt: this.phaseEndsAt,
       lines: [],
+      votes: new Map(),
+      outcome: null,
     };
     this.log.info('match.meeting', { room: this.code, reason: req.reason });
     this.broadcastState();
@@ -417,6 +492,7 @@ export class Room {
         team: p.team,
         active: p.active,
         left: p.left,
+        ejected: p.ejected,
       })),
     };
     this.log.info('match.end', { room: this.code, winner, reason });
@@ -431,8 +507,9 @@ export class Room {
     return { ok: true, match: this.match, seat };
   }
 
-  private meetingPayload(): ServerPayload<'meeting:state'> {
+  private meetingPayload(forId: string): ServerPayload<'meeting:state'> {
     const m = this.meeting as MeetingState;
+    const stage = STAGE[this.phase as keyof typeof STAGE] ?? 'discussion';
     return {
       callerId: m.callerId,
       reason: m.reason,
@@ -442,13 +519,16 @@ export class Room {
         .filter((p) => this.match?.isActive(p.id))
         .map((p) => p.id),
       lines: m.lines,
+      stage,
+      voted: [...m.votes.keys()],
+      myVote: m.votes.get(forId) ?? null,
+      outcome: stage === 'resolution' && m.outcome ? { ...m.outcome, votes: m.outcome.votes.map((v) => ({ ...v })) } : null,
     };
   }
 
   private broadcastMeeting(): void {
     if (!this.meeting) return;
-    const payload = this.meetingPayload();
-    for (const p of this.players.values()) if (p.connected) this.transport.send(p.id, 'meeting:state', payload);
+    for (const p of this.players.values()) if (p.connected) this.transport.send(p.id, 'meeting:state', this.meetingPayload(p.id));
   }
 
   // ---------- Mensagens ----------
@@ -567,6 +647,7 @@ export class Room {
     if (changed) {
       this.ensureHost();
       this.broadcastState();
+      this.broadcastMeeting();
     }
   }
 

@@ -37,6 +37,7 @@ const KIND: Record<ClientEvent, Kind> = {
   'lobby:color': 'lobby',
   'lobby:start': 'lobby',
   'lobby:return': 'lobby',
+  'match:rematch': 'lobby',
   'player:input': 'input',
   'player:interact': 'action',
   'task:action': 'action',
@@ -179,6 +180,7 @@ export function attachSocketServer(
       'lobby:color': (d, b) => b && report(b.room.setColor(b.playerId, d.color)),
       'lobby:start': (_d, b) => b && report(b.room.start(b.playerId)),
       'lobby:return': (_d, b) => b && report(b.room.returnToLobby(b.playerId)),
+      'match:rematch': (_d, b) => b && report(b.room.rematch(b.playerId)),
       'net:ping': (d) => {
         socket.emit('net:pong', { t: d.t });
       },
@@ -187,6 +189,7 @@ export function attachSocketServer(
       'player:deactivate': (d, b) => b && report(b.room.deactivate(b.playerId, d.targetId)),
       'sabotage:start': (d, b) => b && report(b.room.sabotage(b.playerId, d.kind)),
       'meeting:phrase': (d, b) => b && report(b.room.phrase(b.playerId, d.phraseId, d.about)),
+      'vote:cast': (d, b) => b && report(b.room.vote(b.playerId, d.target)),
       'player:input': (d, b) => {
         if (!b) return;
         const r = b.room.pushInput(b.playerId, d.seq, d.dir);

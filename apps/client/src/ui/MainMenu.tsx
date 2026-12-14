@@ -52,7 +52,7 @@ export function MainMenu({ onNavigate }: { onNavigate: (s: Screen) => void }) {
       </aside>
 
       <footer className="menu__footer">
-        <span>Protótipo · etapa 4 de 7</span>
+        <span>Protótipo · etapa 5 de 7</span>
         <span>Arte, mapa e código originais</span>
       </footer>
     </div>

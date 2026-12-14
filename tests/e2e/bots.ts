@@ -57,6 +57,10 @@ export class Bot {
     this.socket.emit('meeting:phrase', { seq: ++this.seq, phraseId });
   }
 
+  vote(target: string): void {
+    this.socket.emit('vote:cast', { seq: ++this.seq, target });
+  }
+
   leave(): void {
     this.socket.emit('room:leave', {});
   }

@@ -168,6 +168,9 @@ describe('servidor real', () => {
     await expectError(() => crew.emit('task:action', { seq: 3, taskId: 'task-lab-calibration', action: { type: 'lock' } }), 'NOT_ALLOWED');
     await expectError(() => crew.emit('meeting:phrase', { seq: 4, phraseId: 'agree' }), 'WRONG_PHASE');
     await expectError(() => crew.emit('player:deactivate', { seq: 5, targetId: snaps[(crewIdx + 1) % 3]!.self.id }), 'NOT_ALLOWED');
+    await expectError(() => crew.emit('vote:cast', { seq: 7, target: 'skip' }), 'WRONG_PHASE');
+    await expectError(() => crew.emit('match:rematch', {}), crewIdx === 0 ? 'WRONG_PHASE' : 'NOT_HOST');
+    await expectError(() => crew.emit('vote:cast', { seq: 8, target: 'skip', weight: 3 }), 'INVALID_MESSAGE');
     // Campos forjados continuam recusados pelo schema.
     await expectError(() => crew.emit('task:action', { seq: 6, taskId: 'x', action: { type: 'lock', done: true } }), 'INVALID_MESSAGE');
   });

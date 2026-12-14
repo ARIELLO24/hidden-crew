@@ -8,7 +8,7 @@ interface Props {
   onLeave: () => void;
 }
 
-/** Fim da partida: vencedor, motivo e papéis revelados. O anfitrião leva todos de volta ao lobby. */
+/** Fim da partida: vencedor, motivo e papéis revelados. O anfitrião pede revanche ou volta ao lobby. */
 export function ResultOverlay({ session, state, onLeave }: Props) {
   const r = state.result;
   if (!r || !state.lobby) return null;
@@ -31,18 +31,29 @@ export function ResultOverlay({ session, state, onLeave }: Props) {
                 {x.id === state.playerId && <span className="lobby__you"> (você)</span>}
               </span>
               <span className={`tag${x.team === 'infiltrator' ? ' tag--warn' : ''}`}>{TEAM_TEXT[x.team]}</span>
-              {x.left ? <span className="tag">saiu</span> : !x.active && <span className="tag">desativado</span>}
+              {x.left ? (
+                <span className="tag">saiu</span>
+              ) : x.ejected ? (
+                <span className="tag">retirado na votação</span>
+              ) : (
+                !x.active && <span className="tag">desativado</span>
+              )}
             </li>
           ))}
         </ul>
         <div className="dialog__actions">
           {isHost ? (
-            <button type="button" className="btn btn--primary" autoFocus onClick={() => session.returnToLobby()}>
-              Voltar ao lobby
-            </button>
+            <>
+              <button type="button" className="btn btn--primary" autoFocus onClick={() => session.rematch()}>
+                Revanche
+              </button>
+              <button type="button" className="btn" onClick={() => session.returnToLobby()}>
+                Voltar ao lobby
+              </button>
+            </>
           ) : (
             <p className="hud__note" role="status">
-              Aguardando o anfitrião voltar ao lobby…
+              Aguardando o anfitrião escolher revanche ou voltar ao lobby…
             </p>
           )}
           <button type="button" className="btn" onClick={onLeave}>

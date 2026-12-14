@@ -29,6 +29,8 @@ export type GameConfig = typeof GAME_CONFIG;
 export const MATCH_CONFIG = {
   /** Tarefas sorteadas para cada tripulante. */
   tasksPerCrew: 4,
+  /** Duração da votação (depois da discussão). */
+  votingDurationMs: 30_000,
   /** Alcance para desativar alguém. */
   deactivateRange: 24,
   /** Recarga após desativar, e recarga inicial no começo e após cada reunião. */
