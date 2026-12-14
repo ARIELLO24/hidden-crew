@@ -15,6 +15,13 @@ Arquivos de configuração no repositório: `vercel.json`, `render.yaml` e `.nod
 - 750 horas de instância por mês por workspace.
 - O Render pode reiniciar serviços gratuitos a qualquer momento. Como as salas ficam em memória, **partidas em andamento são perdidas** num reinício ou quando o serviço dorme.
 
+## Instância publicada (2026-12-14)
+
+- Cliente: https://hidden-crew.vercel.app (projeto `hidden-crew` na Vercel, publicado pela CLI).
+- Servidor: https://hidden-crew-server-i6lw.onrender.com (Blueprint do Render; o sufixo `-i6lw` foi gerado pelo Render).
+- `ALLOWED_ORIGINS=https://hidden-crew.vercel.app`; `VITE_SERVER_URL=https://hidden-crew-server-i6lw.onrender.com`.
+- O Render redeploya sozinho a cada push no `master`. A Vercel ainda não está ligada ao GitHub: publicar o cliente exige `vercel deploy --prod`.
+
 ## Passo a passo
 
 A ordem importa: o servidor precisa da URL do cliente (`ALLOWED_ORIGINS`) e o cliente precisa da URL do servidor (`VITE_SERVER_URL`).

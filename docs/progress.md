@@ -14,8 +14,10 @@
 
 - Cliente publicado na Vercel (CLI, conta do responsável): https://hidden-crew.vercel.app. Verificado: HTTP 200, cabeçalhos de segurança, bundle aponta para `https://hidden-crew-server.onrender.com`, treinamento abre sem erros no Chromium.
 
+- Servidor publicado no Render: https://hidden-crew-server-i6lw.onrender.com (`/health` ok). Vercel reconstruída com essa URL.
+- Teste real em produção: Chromium + Firefox no mesmo lobby; partida de 4 abas iniciada com papéis distribuídos (3 tripulantes, 1 infiltrado), sem erros de página. Latência exibida ~200 ms (Brasil → Virgínia).
+
 ### Pendências
-- Servidor no Render (exige login do responsável). Até lá, o modo online não conecta.
 - A Vercel publica pela CLI; o repositório GitHub ainda não está ligado ao projeto (deploy automático por push).
 - Screenshots reais e vídeo curto no README.
 - Decidir se o repositório no GitHub fica público.
