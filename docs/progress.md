@@ -17,10 +17,11 @@
 - Servidor publicado no Render: https://hidden-crew-server-i6lw.onrender.com (`/health` ok). Vercel reconstruída com essa URL.
 - Teste real em produção: Chromium + Firefox no mesmo lobby; partida de 4 abas iniciada com papéis distribuídos (3 tripulantes, 1 infiltrado), sem erros de página. Latência exibida ~200 ms (Brasil → Virgínia).
 
+- Repositório recriado público (https://github.com/ARIELLO24/hidden-crew) com o histórico reescrito para o e-mail noreply do GitHub; o repositório privado antigo foi apagado. Render reimplantou a partir dele (`/health` ok).
+
 ### Pendências
 - A Vercel publica pela CLI; o repositório GitHub ainda não está ligado ao projeto (deploy automático por push).
 - Screenshots reais e vídeo curto no README.
-- Decidir se o repositório no GitHub fica público.
 
 ## Etapa 6 — 2026-12-14 (commit `1d3d660`)
 
