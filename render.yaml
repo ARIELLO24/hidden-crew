@@ -1,0 +1,22 @@
+# Blueprint do Render para o servidor do Hidden Crew (plano gratuito).
+# O cliente fica na Vercel (vercel.json). Ver docs/deploy.md.
+services:
+  - type: web
+    name: hidden-crew-server
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @hidden-crew/server build
+    startCommand: pnpm --filter @hidden-crew/server start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      # URL HTTPS exata do cliente na Vercel, sem barra no final. Preenchida no painel.
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: LOG_LEVEL
+        value: info

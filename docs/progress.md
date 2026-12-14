@@ -1,6 +1,23 @@
 # Progresso
 
-## Estado atual — 2026-12-14 — Etapa 6 concluída (aguardando revisão e autorização de commit)
+## Estado atual — 2026-12-14 — Etapa 7: deploy configurado, aguardando publicação
+
+### Concluído
+- Etapa 6 commitada (`1d3d660`) e juntada no `master`.
+- `vercel.json` (cliente), `render.yaml` (servidor), `.node-version`; build na Vercel exige `VITE_SERVER_URL` HTTPS.
+- `docs/deploy.md` com passo a passo, limites do plano gratuito e segurança; README e decisões D-041/D-042.
+
+### Resultados reais
+- Build com `VERCEL=1`: falha sem URL (esperado) e passa com URL HTTPS embutida no bundle.
+- Servidor com `HOST=0.0.0.0 PORT=10000`: `/health` ok; origem permitida conecta, origem estranha é recusada.
+- `pnpm check`: exit 0, 142/142 testes, build ok. `pnpm test:e2e`: 37/37 em 3.8 min (Chromium e Firefox).
+
+### Pendências
+- Publicar: exige login do responsável na Vercel e no Render (passo a passo em `docs/deploy.md`).
+- Screenshots reais e vídeo curto no README.
+- Decidir se o repositório no GitHub fica público.
+
+## Etapa 6 — 2026-12-14 (commit `1d3d660`)
 
 Branch `etapa-6-polimento` (a partir de `master` = `312b352`).
 

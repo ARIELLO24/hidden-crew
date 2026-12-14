@@ -4,10 +4,10 @@ Jogo **original** de dedução social 2D para navegador, ambientado na Estação
 gênero de dedução social, sem copiar personagens, mapas, sons, código ou interfaces de outros jogos. "Hidden Crew" é um
 nome provisório.
 
-> **Estado:** protótipo, etapa 6 de 7. Funcionam o treinamento local com tutorial (mapa completo e as 3 tarefas) e o
+> **Estado:** protótipo, etapa 7 de 7. Funcionam o treinamento local com tutorial (mapa completo e as 3 tarefas) e o
 > multiplayer local: salas por código, lobby, papéis privados sorteados pelo servidor, tarefas validadas no servidor,
 > desativação, campo de visão, sabotagens fictícias, reuniões com frases predefinidas, votação, condições de vitória e
-> revanche. Efeitos sonoros originais sintetizados no navegador. Falta a etapa 7: deploy de demonstração.
+> revanche. Efeitos sonoros originais sintetizados no navegador. Deploy de demonstração configurado (Vercel + Render), aguardando publicação: ver [docs/deploy.md](docs/deploy.md).
 
 ## Executar localmente
 
@@ -95,7 +95,13 @@ cliente com 10 jogadores; ~60 FPS com GPU integrada (Intel Iris Xe), ~44 FPS em 
 - Balanceamento (visão, recargas, prazos) é inicial e ainda não foi testado com pessoas.
 - Sem controles de toque; no celular só os menus são utilizáveis.
 - Em máquinas sem aceleração gráfica a partida online fica em ~44 FPS.
-- Sem deploy público. As salas vivem em memória: reiniciar o servidor encerra todas as partidas.
+- As salas vivem em memória: reiniciar o servidor encerra todas as partidas. No plano gratuito do Render o servidor dorme
+  após 15 min parado e leva ~1 min para acordar.
+
+## Deploy
+
+Cliente estático na Vercel e servidor Socket.IO no Render, ambos em planos gratuitos. Configuração em `vercel.json` e
+`render.yaml`; passo a passo, variáveis e limitações em [docs/deploy.md](docs/deploy.md).
 
 ## Como foi feito
 
