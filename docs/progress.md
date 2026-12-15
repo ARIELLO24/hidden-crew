@@ -12,6 +12,8 @@
 ### Resultados reais
 - `pnpm check`: 150/150. `pnpm test:e2e`: 40 passaram, 3 pulados (Firefox sem emulação de celular). Detalhes em `docs/testing.md`.
 
+- Mídia do celular (2026-12-15): `pnpm media -g celular` grava screenshots e o vídeo bruto (`docs/media/raw-celular/`, fora do Git). `celular.webm` (33 s, 433 KB) e `celular.gif` (2,3 MB, 148 quadros) foram montados fora do projeto com o ffmpeg do Playwright e gifenc, cortando a tela branca entre páginas e parte da discussão parada.
+
 ### Pendências
 - Testar num celular de verdade (só emulação até agora).
 

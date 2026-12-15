@@ -30,6 +30,10 @@ nome provisório.
 
 Joystick à esquerda e botão **Usar** à direita aparecem sozinhos em telas de toque (celular deitado).
 
+![No celular: andando com o joystick até o terminal, tocando em Usar, resolvendo a tarefa e votando numa partida online](docs/media/celular.gif)
+
+[Vídeo completo no celular (33 s, WebM)](docs/media/celular.webm): treinamento com tarefa e uma partida online até a vitória.
+
 | | | |
 | --- | --- | --- |
 | ![Treinamento no celular com joystick, botão Usar e tutorial de toque](docs/media/celular-treinamento.png) | ![Tarefa de combinar símbolos aberta no celular](docs/media/celular-tarefa.png) | ![Partida online no celular com campo de visão e controles de toque](docs/media/celular-partida.png) |
