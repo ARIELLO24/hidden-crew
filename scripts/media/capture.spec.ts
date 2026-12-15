@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { Bot } from '../../tests/e2e/bots';
 import { createRoom, waitWorld } from '../../tests/e2e/online';
 
@@ -107,6 +107,63 @@ test('partida online: lobby, papel, reunião, votação e resultado (com vídeo)
     await expect(result).toBeVisible({ timeout: 15_000 });
     await a.waitForTimeout(2000);
     await shot(a, 'resultado');
+  } finally {
+    bots.forEach((b) => b.close());
+    await context.close();
+  }
+});
+
+/** Celular deitado (Pixel 7) com controles de toque. Densidade 2 para as imagens não ficarem enormes. */
+async function phonePage(browser: Browser) {
+  const { defaultBrowserType: _d, ...pixel } = devices['Pixel 7 landscape'];
+  void _d;
+  const context = await browser.newContext({ ...pixel, deviceScaleFactor: 2 });
+  return { context, page: await context.newPage() };
+}
+
+async function dragStick(page: Page, dx: number, dy: number, ms: number) {
+  const stick = page.getByTestId('touch-stick');
+  const box = (await stick.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const ev = (type: string, x: number, y: number) =>
+    stick.dispatchEvent(type, { pointerId: 5, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true });
+  await ev('pointerdown', cx, cy);
+  await ev('pointermove', cx + dx, cy + dy);
+  await page.waitForTimeout(ms);
+  return () => ev('pointerup', cx + dx, cy + dy);
+}
+
+test('celular: treinamento, tarefa e partida com controles de toque', async ({ browser }) => {
+  const { context, page } = await phonePage(browser);
+  const bots = ['Bia', 'Caio', 'Duda'].map((n) => new Bot(n));
+  try {
+    // Treinamento: tutorial de toque, joystick sendo arrastado, perto do terminal do Jardim.
+    await page.goto('/');
+    await page.getByRole('button', { name: /Treinamento/ }).tap();
+    await expect(page.getByTestId('touch-controls')).toBeVisible();
+    await page.evaluate(() => window.__hiddenCrew!.teleport(16 * 16, 32 * 16 + 6));
+    const release = await dragStick(page, 46, 0, 500);
+    await shot(page, 'celular-treinamento');
+    await release();
+    await page.waitForTimeout(200);
+    await page.getByTestId('touch-use').tap();
+    await expect(page.getByTestId('task-dialog')).toBeVisible();
+    await page.waitForTimeout(400);
+    await shot(page, 'celular-tarefa');
+
+    // Partida online com 3 bots.
+    const code = await createRoom(page, 'Ana');
+    for (const b of bots) await b.join(code);
+    bots.forEach((b) => b.ready());
+    await page.getByRole('button', { name: 'Estou pronto' }).tap();
+    await page.getByRole('button', { name: 'Iniciar partida' }).tap();
+    await waitWorld(page);
+    await expect(page.getByTestId('role-reveal')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('role-reveal')).toBeHidden({ timeout: 15_000 });
+    const stop = await dragStick(page, 0, 46, 700);
+    await shot(page, 'celular-partida');
+    await stop();
   } finally {
     bots.forEach((b) => b.close());
     await context.close();

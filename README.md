@@ -26,7 +26,17 @@ nome provisório.
 | ![Votação em andamento](docs/media/votacao.png) | ![Resultado com papéis revelados](docs/media/resultado.png) |
 | Votação | Resultado com os papéis revelados |
 
-Imagens e vídeo capturados de partidas reais (local, um navegador e três bots que falam o protocolo do jogo) com
+### No celular
+
+Joystick à esquerda e botão **Usar** à direita aparecem sozinhos em telas de toque (celular deitado).
+
+| | | |
+| --- | --- | --- |
+| ![Treinamento no celular com joystick, botão Usar e tutorial de toque](docs/media/celular-treinamento.png) | ![Tarefa de combinar símbolos aberta no celular](docs/media/celular-tarefa.png) | ![Partida online no celular com campo de visão e controles de toque](docs/media/celular-partida.png) |
+| Treinamento com tutorial de toque | Tarefa no celular | Partida online |
+
+Imagens e vídeo capturados de partidas reais (local, um navegador e três bots que falam o protocolo do jogo; o celular
+é um Pixel 7 emulado pelo Playwright) com
 `pnpm media`, que regrava tudo em `docs/media/`.
 
 ## Executar localmente
