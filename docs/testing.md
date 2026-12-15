@@ -192,11 +192,22 @@ movimento e sai para o menu.
 Meta de 60 FPS atingida nessas condições. Não é garantia para outros hardwares; repetir ao adicionar
 jogadores remotos, iluminação e campo de visão.
 
+## Resultados registrados — controles de toque — 2026-12-14
+
+| Verificação | Resultado |
+| --- | --- |
+| `pnpm check` | exit 0; 15 arquivos, **150/150** testes (8 novos em `apps/client/test/touch.test.ts`: setores do joystick, zona morta, limite do raio, zoom em tela baixa, textos do tutorial para toque) |
+| `pnpm test:e2e` | **40 passaram, 3 pulados** em 4.4 min. Novos em `tests/e2e/touch.spec.ts` (Pixel 7 deitado, só Chromium; os 3 pulados são esses no Firefox, que não emula aparelhos) |
+| Treinamento no celular | joystick anda ~60 px para a direita e para ao soltar; tutorial mostra os textos de toque e avança; Usar desabilitado longe e habilitado perto do terminal; abre a tarefa; Pausa abre o diálogo |
+| Configuração | "Nunca" esconde no celular; no computador o automático não mostra e "Sempre" mostra, com o joystick funcionando pelo mouse |
+| Online no celular | lobby com joystick e sem Usar; na partida Usar aparece, o Menu não duplica, o joystick move o personagem confirmado pelo servidor |
+| axe (WCAG 2.1 A/AA) | sem violações no treinamento e no lobby com os controles de toque |
+
 ## Não verificado ainda
 - Lighthouse (não instalado; a auditoria automática usa axe-core, ver etapa 6).
 - Leitores de tela reais (NVDA/VoiceOver).
 - Navegadores reais com perfis do usuário (apenas Playwright headless).
-- Mobile: apenas o menu foi checado em 375 px; o jogo não tem controles de toque (limitação registrada).
+- Celular real: os controles de toque só foram testados em emulação (Pixel 7 deitado, Chromium); Firefox não emula aparelhos.
 - Rede real (Wi-Fi/internet, perda de pacote): só testado na mesma máquina.
 - Mais de 2 navegadores reais na mesma sala; 10 jogadores só com bots sem interface.
 - FPS em hardware sem GPU com partida online: 44 no Chromium com renderizador por software (ver etapa 6).

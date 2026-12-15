@@ -1,4 +1,4 @@
-import type { TaskKind } from '@hidden-crew/shared';
+import type { InputDir, TaskKind } from '@hidden-crew/shared';
 
 /** Eventos entre o mundo (Phaser) e a interface (React). Só dados serializáveis. */
 export interface GameEvents {
@@ -19,6 +19,9 @@ export interface GameEvents {
   'ui:input-lock': { locked: boolean };
   /** Largura (px CSS) coberta por painéis à direita; a câmera centraliza o jogador no resto. */
   'ui:inset': { right: number };
+  /** Controles de toque: direção do joystick virtual (soma-se ao teclado) e o botão Usar. */
+  'ui:touch-dir': InputDir;
+  'ui:interact': Record<string, never>;
 }
 
 type Handler<T> = (payload: T) => void;

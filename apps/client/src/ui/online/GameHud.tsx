@@ -15,12 +15,14 @@ interface Props {
   target: GameEvents['world:target'];
   interactKey: string;
   hidden: boolean;
+  /** Controles de toque ativos: sem dicas de teclado. */
+  touch?: boolean;
 }
 
 const roomName = (id: string) => STATION.rooms.find((r) => r.id === id)?.name ?? id;
 
 /** HUD da partida online: papel, tarefas, alerta de sabotagem, dica de interação e ações de infiltrado. */
-export function GameHud({ session, state, game, room, hint, target, interactKey, hidden }: Props) {
+export function GameHud({ session, state, game, room, hint, target, interactKey, hidden, touch = false }: Props) {
   const infiltrator = game.team === 'infiltrator';
   const ticking = infiltrator || game.sabotage?.endsAt != null;
   const now = useServerClock(session, ticking);
@@ -102,7 +104,7 @@ export function GameHud({ session, state, game, room, hint, target, interactKey,
         <div className={`hud__hint${hint.available ? '' : ' is-offline'}`} role="status" data-testid="hud-hint">
           {hint.available ? (
             <>
-              <kbd>{keyLabel(interactKey)}</kbd> {hint.title}
+              {!touch && <kbd>{keyLabel(interactKey)}</kbd>} {hint.title}
             </>
           ) : (
             <>
@@ -121,7 +123,7 @@ export function GameHud({ session, state, game, room, hint, target, interactKey,
             onClick={() => target && session.deactivate(target.id)}
             aria-keyshortcuts="Q"
           >
-            <kbd>Q</kbd> Desativar{target ? ` ${target.name}` : ''}
+            {!touch && <kbd>Q</kbd>} Desativar{target ? ` ${target.name}` : ''}
             {deactivateIn > 0 ? ` · ${deactivateIn} s` : ''}
           </button>
           <div className="infil-bar__sabotage" role="group" aria-label="Sabotagens">
@@ -135,9 +137,11 @@ export function GameHud({ session, state, game, room, hint, target, interactKey,
         </section>
       )}
 
-      <p className="hud__controls">
-        WASD/setas mover · {keyLabel(interactKey)} usar{infiltrator ? ' · Q desativar' : ''} · Esc menu
-      </p>
+      {!touch && (
+        <p className="hud__controls">
+          WASD/setas mover · {keyLabel(interactKey)} usar{infiltrator ? ' · Q desativar' : ''} · Esc menu
+        </p>
+      )}
     </div>
   );
 }

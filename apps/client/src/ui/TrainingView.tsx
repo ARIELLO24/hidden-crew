@@ -7,6 +7,8 @@ import { keyLabel, updateSettings, useSettings } from '../state/settings';
 import { TUTORIAL_STEPS, advanceTutorial } from './tutorial';
 import { TaskPanel } from './tasks/TaskPanel';
 import { Dialog } from './Dialog';
+import { TouchControls } from './touch/TouchControls';
+import { useTouchControls } from './touch/useTouchControls';
 
 interface OpenTask {
   interactableId: string;
@@ -31,6 +33,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
   const [summaryDismissed, setSummaryDismissed] = useState(false);
   const [tutorial, setTutorial] = useState<number | null>(() => (settings.tutorialDone ? null : 0));
   const [moved, setMoved] = useState(false);
+  const touch = useTouchControls();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -131,7 +134,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
   }, [completed, closeTask, settings.reducedMotion]);
 
   return (
-    <div className="training">
+    <div className={`training${touch ? ' has-touch' : ''}`}>
       <div
         ref={hostRef}
         className="training__canvas"
@@ -178,7 +181,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
             <div className={`hud__hint${hint.available ? '' : ' is-offline'}`} role="status" data-testid="hud-hint">
               {hint.available ? (
                 <>
-                  <kbd>{keyLabel(settings.interactKey)}</kbd> {hint.title}
+                  {!touch && <kbd>{keyLabel(settings.interactKey)}</kbd>} {hint.title}
                 </>
               ) : (
                 <>
@@ -194,7 +197,7 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
                 Tutorial · {(tutorial ?? 0) + 1}/{TUTORIAL_STEPS.length}
               </p>
               <h2 aria-live="polite">{step.title}</h2>
-              <p>{step.body.replace('{key}', keyLabel(settings.interactKey))}</p>
+              <p>{((touch && step.touchBody) || step.body).replace('{key}', keyLabel(settings.interactKey))}</p>
               <div className="tutorial__actions">
                 {step.done === null ? (
                   <button type="button" className="btn btn--small btn--primary" onClick={endTutorial}>
@@ -209,10 +212,22 @@ export function TrainingView({ onExit }: { onExit: () => void }) {
             </aside>
           )}
 
-          <p className="hud__controls">
-            WASD/setas mover · {keyLabel(settings.interactKey)} usar · Esc pausa
-          </p>
+          {!touch && (
+            <p className="hud__controls">
+              WASD/setas mover · {keyLabel(settings.interactKey)} usar · Esc pausa
+            </p>
+          )}
         </div>
+      )}
+
+      {ready && touch && !openTask && !paused && !showSummary && (
+        <TouchControls
+          hint={hint}
+          onDir={(dir) => busRef.current?.emit('ui:touch-dir', dir)}
+          onUse={() => busRef.current?.emit('ui:interact', {})}
+          onMenu={() => setPause(true)}
+          onMove={() => setMoved(true)}
+        />
       )}
 
       {openTask && (

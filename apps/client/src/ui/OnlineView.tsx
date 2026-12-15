@@ -14,6 +14,8 @@ import { GameHud } from './online/GameHud';
 import { MeetingOverlay } from './online/MeetingOverlay';
 import { ResultOverlay } from './online/ResultOverlay';
 import { TaskPanel } from './tasks/TaskPanel';
+import { TouchControls } from './touch/TouchControls';
+import { useTouchControls } from './touch/useTouchControls';
 
 const IDLE_STATE: OnlineState = {
   status: 'connecting',
@@ -42,6 +44,7 @@ export function OnlineView({ intent, onExit }: Props) {
   const [session, setSession] = useState<OnlineSession | null>(null);
   const state = useSyncExternalStore(session?.subscribe ?? noopSubscribe, session?.getState ?? (() => IDLE_STATE));
   const settings = useSettings();
+  const touch = useTouchControls();
   const hostRef = useRef<HTMLDivElement>(null);
   const busRef = useRef<GameBus | null>(null);
   const [room, setRoom] = useState<string | null>(null);
@@ -196,7 +199,7 @@ export function OnlineView({ intent, onExit }: Props) {
   const allies = (state.game?.allies ?? []).map((id) => state.lobby?.players.find((p) => p.id === id)?.name ?? '?');
 
   return (
-    <div className="training online">
+    <div className={`training online${touch ? ' has-touch' : ''}`}>
       <div ref={hostRef} className="training__canvas" data-testid="game-host" role="application" aria-label="Estação Ferrugem-7 (online)" />
 
       {state.status === 'connecting' && (
@@ -228,7 +231,7 @@ export function OnlineView({ intent, onExit }: Props) {
               <span className="hud__label">Local</span>
               <strong>{room ?? 'Corredor'}</strong>
             </div>
-            <p className="hud__controls">WASD/setas mover · painel à direita para a sala</p>
+            {!touch && <p className="hud__controls">WASD/setas mover · painel à direita para a sala</p>}
           </div>
           {session && <LobbyPanel session={session} state={state} onLeave={leave} />}
         </>
@@ -245,15 +248,25 @@ export function OnlineView({ intent, onExit }: Props) {
             target={target}
             interactKey={settings.interactKey}
             hidden={modal}
+            touch={touch}
           />
           <div className="room-tag" aria-label="Sala">
             <span>Sala {state.lobby?.code}</span>
             <span>{state.rttMs !== null ? `${state.rttMs} ms` : '…'}</span>
             <button type="button" className="btn btn--ghost btn--small" onClick={() => setMenuOpen(true)}>
-              Menu <kbd>Esc</kbd>
+              Menu {!touch && <kbd>Esc</kbd>}
             </button>
           </div>
         </>
+      )}
+
+      {touch && inRoom && !modal && (inLobby || (session && state.game?.team)) && (
+        <TouchControls
+          hint={hint}
+          onDir={(dir) => busRef.current?.emit('ui:touch-dir', dir)}
+          onUse={() => busRef.current?.emit('ui:interact', {})}
+          showUse={!inLobby}
+        />
       )}
 
       {revealFor && team && !state.meeting && (

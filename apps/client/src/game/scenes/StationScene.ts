@@ -108,6 +108,8 @@ export class StationScene extends Phaser.Scene {
   private remotes = new Map<string, RemoteSprite>();
   private lastRemote: RemotePlayer[] = [];
   private tickDir: InputDir = ZERO;
+  /** Direção do joystick virtual (controles de toque). */
+  private touchDir: InputDir = ZERO;
   private insetRight = 0;
   private snap: Snapshot | null = null;
   private beacons = new Map<string, Phaser.GameObjects.Image>();
@@ -189,6 +191,10 @@ export class StationScene extends Phaser.Scene {
 
     this.cleanups.push(
       bus.on('ui:input-lock', ({ locked }) => this.setLocked(locked)),
+      bus.on('ui:touch-dir', (dir) => (this.touchDir = dir)),
+      bus.on('ui:interact', () => {
+        if (!this.locked) this.tryInteract();
+      }),
       bus.on('ui:inset', ({ right }) => {
         this.insetRight = right;
         onResize(this.scale.gameSize);
@@ -258,6 +264,8 @@ export class StationScene extends Phaser.Scene {
     const k = this.keys;
     const x = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     const y = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+    // Teclado tem prioridade; sem tecla, vale o joystick de toque.
+    if (x === 0 && y === 0) return this.touchDir;
     return { x: x as InputDir['x'], y: y as InputDir['y'] };
   }
 

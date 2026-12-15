@@ -1,5 +1,20 @@
 # Progresso
 
+## Controles de toque — 2026-12-14 (branch `controles-toque`)
+
+### Concluído
+- Joystick virtual (8 setores, como o teclado) e botão Usar; Pausa no treinamento. Online, infiltrados usam os botões de ação já existentes.
+- Aparecem sozinhos em telas de toque (`pointer: coarse`); Configurações → Controles de toque: automático, sempre, nunca.
+- Tutorial com textos de toque; dicas de teclado escondidas no modo toque.
+- Layout para celular deitado (altura < 520 px): HUD, tutorial, lobby e painéis de tarefa compactos; zoom ~180 px de mundo.
+- Arquivos: `apps/client/src/ui/touch/{joystick.ts,TouchControls.tsx,useTouchControls.ts}`, `StationScene.ts`, `TrainingView.tsx`, `OnlineView.tsx`, `GameHud.tsx`, `SettingsPanel.tsx`, `settings.ts`, `bus.ts`, `viewport.ts`, `tutorial.ts`, `HowToPlay.tsx`, `styles.css`, `index.html`, testes e docs.
+
+### Resultados reais
+- `pnpm check`: 150/150. `pnpm test:e2e`: 40 passaram, 3 pulados (Firefox sem emulação de celular). Detalhes em `docs/testing.md`.
+
+### Pendências
+- Testar num celular de verdade (só emulação até agora).
+
 ## Estado atual — 2026-12-14 — Etapa 7: deploy configurado, aguardando publicação
 
 ### Concluído

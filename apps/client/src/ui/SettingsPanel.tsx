@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Page } from './Page';
 import { play, unlockAudio } from '../audio/sfx';
-import { isAllowedInteractKey, keyLabel, updateSettings, useSettings } from '../state/settings';
+import { isAllowedInteractKey, keyLabel, updateSettings, useSettings, type TouchMode } from '../state/settings';
 
 export function SettingsPanel({ onBack }: { onBack: () => void }) {
   const settings = useSettings();
@@ -117,6 +117,23 @@ export function SettingsPanel({ onBack }: { onBack: () => void }) {
             />
             <span aria-hidden="true" />
           </label>
+        </div>
+
+        <div className="setting">
+          <div>
+            <h2 id="touch-label">Controles de toque</h2>
+            <p>Joystick e botão Usar na tela, para celular e tablet. No automático, aparecem em telas de toque.</p>
+          </div>
+          <select
+            className="setting__select"
+            value={settings.touchControls}
+            onChange={(e) => updateSettings({ touchControls: e.target.value as TouchMode })}
+            aria-labelledby="touch-label"
+          >
+            <option value="auto">Automático</option>
+            <option value="on">Sempre</option>
+            <option value="off">Nunca</option>
+          </select>
         </div>
 
         <p id="settings-msg" className="settings__msg" role="status" aria-live="polite">

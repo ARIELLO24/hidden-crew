@@ -76,7 +76,9 @@ pnpm test:e2e       # Playwright em Chromium e Firefox
 | Setas + Enter | Ajustar e travar a onda (frequências) |
 | Esc | Fechar tarefa / pausar / menu da partida |
 
-Volume, silenciar, tecla de interação e redução de movimento ficam em Configurações.
+No celular e no tablet aparecem um joystick (esquerda) e o botão **Usar** (direita); infiltrados usam os botões de
+ação que já ficam na tela. Em Configurações: controles de toque (automático, sempre ou nunca), volume, silenciar,
+tecla de interação e redução de movimento.
 
 ## Arquitetura
 
@@ -113,7 +115,9 @@ cliente com 10 jogadores; ~60 FPS com GPU integrada (Intel Iris Xe), ~44 FPS em 
 
 - Online só testado na mesma máquina.
 - Balanceamento (visão, recargas, prazos) é inicial e ainda não foi testado com pessoas.
-- Sem controles de toque; no celular só os menus são utilizáveis.
+- Controles de toque testados só em emulação (Pixel 7 deitado no Chromium do Playwright), ainda não em aparelho real.
+  Em pé, a tela fica apertada: o jogo é pensado para o celular deitado. No celular deitado a câmera mostra um pedaço menor da estação
+  que no computador.
 - Em máquinas sem aceleração gráfica a partida online fica em ~44 FPS.
 - As salas vivem em memória: reiniciar o servidor encerra todas as partidas. No plano gratuito do Render o servidor dorme
   após 15 min parado e leva ~1 min para acordar.

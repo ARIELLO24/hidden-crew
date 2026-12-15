@@ -11,7 +11,12 @@ export interface Settings {
   muted: boolean;
   /** Tutorial do treinamento já concluído ou pulado. */
   tutorialDone: boolean;
+  /** Joystick e botões na tela: automático (telas de toque), sempre ou nunca. */
+  touchControls: TouchMode;
 }
+
+export type TouchMode = 'auto' | 'on' | 'off';
+const TOUCH_MODES: readonly TouchMode[] = ['auto', 'on', 'off'];
 
 const STORAGE_KEY = 'hidden-crew:settings:v1';
 
@@ -48,7 +53,7 @@ function systemReducedMotion(): boolean {
 }
 
 function load(): Settings {
-  const defaults: Settings = { interactKey: 'KeyE', reducedMotion: systemReducedMotion(), volume: 0.6, muted: false, tutorialDone: false };
+  const defaults: Settings = { interactKey: 'KeyE', reducedMotion: systemReducedMotion(), volume: 0.6, muted: false, tutorialDone: false, touchControls: 'auto' };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
@@ -63,6 +68,7 @@ function load(): Settings {
         typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1 ? parsed.volume : defaults.volume,
       muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
       tutorialDone: typeof parsed.tutorialDone === 'boolean' ? parsed.tutorialDone : defaults.tutorialDone,
+      touchControls: TOUCH_MODES.includes(parsed.touchControls as TouchMode) ? (parsed.touchControls as TouchMode) : defaults.touchControls,
     };
   } catch {
     return defaults;

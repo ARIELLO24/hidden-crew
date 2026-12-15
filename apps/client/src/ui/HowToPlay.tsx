@@ -24,7 +24,8 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
         </p>
         <p className="note">
           As três tarefas também podem ser praticadas no treinamento local, que começa com um tutorial curto. O volume dos
-          efeitos fica em Configurações.
+          efeitos fica em Configurações. No celular e no tablet (de preferência deitado), um joystick e o botão Usar aparecem
+          na tela; dá para ligar ou desligar em Configurações.
         </p>
 
         <h2>Controles</h2>
