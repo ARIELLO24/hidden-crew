@@ -19,9 +19,10 @@
 
 - Repositório recriado público (https://github.com/ARIELLO24/hidden-crew) com o histórico reescrito para o e-mail noreply do GitHub; o repositório privado antigo foi apagado. Render reimplantou a partir dele (`/health` ok).
 
+- Mídia do README: `pnpm media` (Playwright, `playwright.media.config.ts` + `scripts/media/capture.spec.ts`) joga uma partida local real com 3 bots e grava 10 screenshots, `partida.webm` (32 s, 382 KB, VP9) e `partida.gif` (4,3 MB, montado com gifenc fora do projeto) em `docs/media/`. Resultado: 2/2 passaram.
+
 ### Pendências
 - A Vercel publica pela CLI; o repositório GitHub ainda não está ligado ao projeto (deploy automático por push).
-- Screenshots reais e vídeo curto no README.
 
 ## Etapa 6 — 2026-12-14 (commit `1d3d660`)
 

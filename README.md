@@ -9,6 +9,26 @@ nome provisório.
 > desativação, campo de visão, sabotagens fictícias, reuniões com frases predefinidas, votação, condições de vitória e
 > revanche. Efeitos sonoros originais sintetizados no navegador. **Demonstração:** https://hidden-crew.vercel.app (servidor no Render, plano gratuito: se estiver parado, a primeira sala leva ~1 min para abrir).
 
+![Trecho de uma partida: papel revelado, tripulantes andando pelo Átrio, votação e vitória da tripulação](docs/media/partida.gif)
+
+[Vídeo completo de uma partida (32 s, WebM)](docs/media/partida.webm), do lobby ao resultado.
+
+| | |
+| --- | --- |
+| ![Menu inicial com os tripulantes](docs/media/menu.png) | ![Lobby com quatro jogadores e código da sala](docs/media/lobby.png) |
+| Menu inicial | Lobby: código da sala, cores e estado de pronto |
+| ![Treinamento com o cartão do tutorial](docs/media/treinamento.png) | ![Jardim Orbital com canteiros e terminal](docs/media/jardim.png) |
+| Treinamento com tutorial | Jardim Orbital |
+| ![Tarefa de combinar símbolos aberta](docs/media/tarefa.png) | ![Papel revelado no início da partida](docs/media/papel.png) |
+| Tarefa: combinar símbolos | Papel revelado só para o próprio jogador |
+| ![Partida com campo de visão e lista de tarefas](docs/media/partida.png) | ![Reunião de emergência com frases predefinidas](docs/media/reuniao.png) |
+| Partida: campo de visão e tarefas da tripulação | Reunião com frases predefinidas |
+| ![Votação em andamento](docs/media/votacao.png) | ![Resultado com papéis revelados](docs/media/resultado.png) |
+| Votação | Resultado com os papéis revelados |
+
+Imagens e vídeo capturados de partidas reais (local, um navegador e três bots que falam o protocolo do jogo) com
+`pnpm media`, que regrava tudo em `docs/media/`.
+
 ## Executar localmente
 
 Requisitos: Node 22+ e pnpm 10 (o projeto fixa `pnpm@10.34.10` via `packageManager`; com corepack: `corepack enable`).
@@ -107,5 +127,4 @@ Cliente estático na Vercel e servidor Socket.IO no Render, ambos em planos grat
 
 Desenvolvido com Vibe Coding: um agente de IA (Claude Code) implementou o código a partir de um documento de
 instruções (`CLAUDE.md`) e de decisões tomadas pelo responsável pelo projeto (estética, escopo, hospedagem e
-dispositivos), com testes automatizados como harness de verificação. Revisão humana, screenshots e vídeo de partida
-ainda vão ser adicionados.
+dispositivos), com testes automatizados como harness de verificação.

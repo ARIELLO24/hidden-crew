@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "dev:client": "pnpm --filter @hidden-crew/client dev",
-    "dev:server": "pnpm --filter @hidden-crew/server dev"
+    "dev:server": "pnpm --filter @hidden-crew/server dev",
+    "media": "playwright test --config playwright.media.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
