@@ -20,7 +20,7 @@ Arquivos de configuração no repositório: `vercel.json`, `render.yaml` e `.nod
 - Cliente: https://hidden-crew.vercel.app (projeto `hidden-crew` na Vercel, publicado pela CLI).
 - Servidor: https://hidden-crew-server-i6lw.onrender.com (Blueprint do Render; o sufixo `-i6lw` foi gerado pelo Render).
 - `ALLOWED_ORIGINS=https://hidden-crew.vercel.app`; `VITE_SERVER_URL=https://hidden-crew-server-i6lw.onrender.com`.
-- O Render redeploya sozinho a cada push no `master`. A Vercel ainda não está ligada ao GitHub: publicar o cliente exige `vercel deploy --prod`.
+- Vercel e Render estão ligados ao repositório GitHub: cada push no `master` publica cliente e servidor. Outros branches geram só previews na Vercel (sem modo online, ver abaixo).
 
 ## Passo a passo
 
