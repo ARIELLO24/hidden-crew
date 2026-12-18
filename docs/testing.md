@@ -219,3 +219,12 @@ jogadores remotos, iluminação e campo de visão.
 - Rede real (Wi-Fi/internet, perda de pacote): só testado na mesma máquina.
 - Mais de 2 navegadores reais na mesma sala; 10 jogadores só com bots sem interface.
 - FPS em hardware sem GPU com partida online: 44 no Chromium com renderizador por software (ver etapa 6).
+
+## Resultados registrados — partida em produção com 4 abas — 2026-12-18
+
+- Alvo: https://hidden-crew.vercel.app com o servidor no Render, Chromium (Playwright), 4 abas no mesmo navegador, sem ganchos de teste (o build de produção não os tem).
+- Roteiro descartável, fora do repositório: criar sala, 3 abas entram pelo código, todos prontos, início, papéis (1 infiltrado), reunião de emergência no console do Átrio (andando pelo teclado), frase, votação, retirada do infiltrado, vitória da tripulação nas 4 abas, volta ao lobby.
+- Resultado: passou, 88 s do início ao resultado. Sem erros de página nem de console.
+- Nenhuma aba de tripulante recebeu `"team":"infiltrator"` em mensagens WebSocket antes do resultado (1.567 a 1.792 mensagens por aba).
+- Latência exibida: 329–399 ms.
+- Ajuste no roteiro: andar só pelo tempo das teclas parava o personagem alguns pixels fora do alcance do console. O roteiro passou a se guiar pelo aviso da HUD. Não é defeito do jogo.

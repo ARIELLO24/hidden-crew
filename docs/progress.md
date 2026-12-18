@@ -17,6 +17,8 @@
 - Arquivos: `packages/shared/src/config/index.ts`, `apps/server/src/rules/match.ts`, `apps/server/scripts/balance.ts`, `apps/server/test/integration.test.ts`, `docs/{balance,progress,testing}.md`.
 - `pnpm check`: saída 0, 151/151 testes, build OK. E2E não rodado de novo (a mudança não toca o cliente nem o protocolo).
 
+- Depois do push (`f50eec7`): partida completa em produção com 4 abas (lobby, papéis, reunião, votação, vitória da tripulação, volta ao lobby). Passou sem erros. Detalhes em `docs/testing.md`.
+
 ### Pendências
 - Regras de balanceamento: decidir depois de partidas reais com pessoas. Os bots não mostram uma alternativa melhor que a atual.
 - Testar num celular de verdade; NVDA/VoiceOver; Lighthouse; ouvir os sons em alto-falantes.
