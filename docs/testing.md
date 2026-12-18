@@ -203,6 +203,14 @@ jogadores remotos, iluminação e campo de visão.
 | Online no celular | lobby com joystick e sem Usar; na partida Usar aparece, o Menu não duplica, o joystick move o personagem confirmado pelo servidor |
 | axe (WCAG 2.1 A/AA) | sem violações no treinamento e no lobby com os controles de toque |
 
+## Resultados registrados — balanceamento com bots — 2026-12-15
+
+- Comando: `pnpm --filter @hidden-crew/server balance -- --games 300 --players 4-10` (e 150 partidas por tamanho em cada variação).
+- 3.150 partidas sem travar (limite de 20 min simulados nunca atingido). Tabelas e conclusões em `docs/balance.md`.
+- 2026-12-18: `--games 150 --players 4-10 --variant base,inf8,inf8tasks3`, 2.100 partidas sem travar.
+- 2026-12-18: `pnpm check` com saída 0, 151/151 testes (novo: sessão duplicada derruba a conexão anterior), build OK.
+- É uma simulação com bots, não substitui partidas entre pessoas.
+
 ## Não verificado ainda
 - Lighthouse (não instalado; a auditoria automática usa axe-core, ver etapa 6).
 - Leitores de tela reais (NVDA/VoiceOver).

@@ -29,6 +29,8 @@ export type GameConfig = typeof GAME_CONFIG;
 export const MATCH_CONFIG = {
   /** Tarefas sorteadas para cada tripulante. */
   tasksPerCrew: 4,
+  /** A partir de quantos jogadores entra o segundo infiltrado. */
+  secondInfiltratorFrom: 7,
   /** Duração da votação (depois da discussão). */
   votingDurationMs: 30_000,
   /** Alcance para desativar alguém. */
@@ -55,7 +57,10 @@ export const MATCH_CONFIG = {
 
 export type MatchRules = { [K in keyof typeof MATCH_CONFIG]: number };
 
-/** 4–6 jogadores: 1 infiltrado; 7–10: 2. */
-export function infiltratorCount(players: number): number {
-  return players >= 7 ? 2 : 1;
+/** 4–6 jogadores: 1 infiltrado; 7–10: 2 (limiar em `secondInfiltratorFrom`). */
+export function infiltratorCount(
+  players: number,
+  secondFrom: number = MATCH_CONFIG.secondInfiltratorFrom,
+): number {
+  return players >= secondFrom ? 2 : 1;
 }

@@ -199,6 +199,33 @@ describe('servidor real', () => {
     expect((await fail).code).toBe('RECONNECT_FAILED');
   });
 
+  it('mesma sessão aberta em outra conexão derruba a anterior e o jogador segue conectado', async () => {
+    const { s: a, joined } = await createRoom();
+    const b = connect();
+    await new Promise<void>((r) => b.on('connect', () => r()));
+
+    const kicked = next(a, 'game:error');
+    const closed = new Promise<string>((r) => a.on('disconnect', (reason) => r(reason)));
+    const rejoined = next(b, 'room:joined');
+    b.emit('session:reconnect', { code: joined.code, token: joined.reconnectToken });
+
+    const r = await rejoined;
+    expect(r.playerId).toBe(joined.playerId);
+    expect((await kicked).code).toBe('RECONNECT_FAILED');
+    expect(await closed).toBe('io server disconnect');
+
+    // A queda da conexão antiga não pode marcar o jogador como desconectado.
+    await new Promise((res) => setTimeout(res, 120));
+    const mine = (p: ServerPayload<'room:state'>) => p.players.find((pl) => pl.id === joined.playerId);
+    const state = next(b, 'room:state', (p) => mine(p)?.ready === true);
+    b.emit('lobby:ready', { ready: true });
+    expect(mine(await state)?.connected).toBe(true);
+
+    // A conexão nova controla o jogador: o movimento é confirmado para ela.
+    b.emit('player:input', { seq: 1, dir: { x: 1, y: 0 } });
+    expect((await next(b, 'game:snapshot', (sn) => sn.self.ackSeq === 1)).self.id).toBe(joined.playerId);
+  });
+
   it('sair da sala confirma e libera o lugar', async () => {
     const { s: a, joined } = await createRoom();
     const left = next(a, 'room:left');

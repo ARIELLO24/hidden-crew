@@ -1,5 +1,26 @@
 # Progresso
 
+## Teste de balanceamento com bots — 2026-12-15 (branch `balanceamento`)
+
+### Concluído
+- `apps/server/scripts/balance.ts`: partidas completas na `Room` real com relógio simulado e bots que só usam o próprio snapshot. Script `pnpm --filter @hidden-crew/server balance`.
+- 3.150 partidas simuladas (300 por tamanho com as regras atuais e 150 por tamanho em 7 variações). Relatório em `docs/balance.md`.
+- Nenhuma regra alterada. Arquivos: `apps/server/scripts/balance.ts`, `apps/server/package.json`, `apps/server/tsconfig.json` (inclui `scripts`), `docs/balance.md`, `docs/testing.md`, `docs/progress.md`.
+
+### Resultados reais
+- Vitória da tripulação: 58% com 4 jogadores, 78% com 5, 85% com 6, **34% com 7**, 54% com 8, 69% com 9, 79% com 10. Sabotagem nunca venceu. Nenhuma partida travou.
+
+### Continuação — 2026-12-18
+- Limiar do segundo infiltrado virou regra configurável (`MATCH_CONFIG.secondInfiltratorFrom`, padrão 7, jogo sem mudança). Variações `inf8` e `inf8tasks3` no script.
+- 2.100 partidas a mais (base, `inf8`, `inf8tasks3`; 150 por tamanho). `inf8` leva a sala de 7 de 36% para 91% de vitória da tripulação. Regra atual mantida. Detalhes em `docs/balance.md`.
+- Teste de integração para sessão duplicada (pendente desde a etapa 3): a conexão antiga recebe `RECONNECT_FAILED` e é derrubada, o jogador continua conectado e a conexão nova controla o personagem.
+- Arquivos: `packages/shared/src/config/index.ts`, `apps/server/src/rules/match.ts`, `apps/server/scripts/balance.ts`, `apps/server/test/integration.test.ts`, `docs/{balance,progress,testing}.md`.
+- `pnpm check`: saída 0, 151/151 testes, build OK. E2E não rodado de novo (a mudança não toca o cliente nem o protocolo).
+
+### Pendências
+- Regras de balanceamento: decidir depois de partidas reais com pessoas. Os bots não mostram uma alternativa melhor que a atual.
+- Testar num celular de verdade; NVDA/VoiceOver; Lighthouse; ouvir os sons em alto-falantes.
+
 ## Controles de toque — 2026-12-14 (branch `controles-toque`)
 
 ### Concluído
@@ -66,7 +87,7 @@ Ver `docs/testing.md`: `pnpm check` com saída 0 (142 testes, build OK), 37/37 E
 - Partida online com renderização por software: ~44 FPS (com GPU ~58–60). Não investigado a fundo.
 - Sons não foram ouvidos em alto-falantes reais (só confirmado que disparam); NVDA e Lighthouse não verificados.
 - Balanceamento sem teste com pessoas; sem controles de toque (desktop apenas, como decidido).
-- Derrubar sessão duplicada segue sem teste automatizado.
+- (Resolvido em 2026-12-18) Derrubar sessão duplicada segue sem teste automatizado.
 
 ### Próximo passo
 Etapa 7: escolher hospedagem gratuita (cliente estático + serviço Node persistente com WebSocket), com autorização
@@ -98,7 +119,7 @@ Ver `docs/testing.md`: `pnpm check` com saída 0 (134 testes, build OK) e 27/27 
 
 ### Pendências conhecidas
 - Balanceamento inicial não testado com pessoas; banda e FPS não medidos de novo desde a etapa 3/2.
-- Derrubar sessão duplicada segue sem teste automatizado.
+- (Resolvido em 2026-12-18) Derrubar sessão duplicada segue sem teste automatizado.
 - Sem áudio, sem tutorial interativo, arte procedural a refinar (etapa 6).
 
 ### Próximo passo
@@ -136,7 +157,7 @@ Ver `docs/testing.md`: `pnpm check` com saída 0 (120 testes unitários/integra�
 - (Resolvido na etapa 5) Votação e desconexão durante a votação.
 - Balanceamento (raios, recargas, prazos) é inicial e não foi testado com pessoas.
 - Banda e FPS não foram medidos de novo com campo de visão e escuridão.
-- Derrubar sessão duplicada segue sem teste automatizado.
+- (Resolvido em 2026-12-18) Derrubar sessão duplicada segue sem teste automatizado.
 
 ### Próximo passo
 Etapa 5: votação (empate, abstenção, desconexão), remoção por voto como condição de vitória, revanche e testes de
@@ -170,7 +191,7 @@ Ver `docs/testing.md`: lint e typecheck limpos, 84 unidades, build OK, 25/25 E2E
 ### Pendências conhecidas
 - (Resolvido) Commit `f686977`, integrado ao `master`.
 - Papéis, tarefas online, sabotagens, reuniões e votação: etapas 4–5.
-- Derrubar sessão duplicada (mesmo token em outra conexão) está implementado mas sem teste automatizado.
+- (Resolvido em 2026-12-18) Derrubar sessão duplicada (mesmo token em outra conexão) está implementado mas sem teste automatizado.
 - Snapshots enviam todos os jogadores (sem campo de visão ainda); posições sem arredondamento (até 1,5 KB por
   snapshot com 10 jogadores). Otimizar quando houver campo de visão (etapa 4).
 - Partidas vivem em memória: reiniciar o servidor encerra todas.

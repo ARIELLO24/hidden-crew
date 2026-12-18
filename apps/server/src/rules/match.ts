@@ -112,7 +112,7 @@ export class Match {
     this.rules = { ...MATCH_CONFIG, ...opts.rules };
     this.random = opts.random ?? ((max) => randomInt(max));
     const ids = this.shuffle(seats.map((s) => s.id));
-    const infiltrators = new Set(ids.slice(0, Math.min(infiltratorCount(seats.length), Math.max(0, seats.length - 1))));
+    const infiltrators = new Set(ids.slice(0, Math.min(infiltratorCount(seats.length, this.rules.secondInfiltratorFrom), Math.max(0, seats.length - 1))));
     const taskTerminals = map.interactables.filter((i) => i.kind === 'task');
     for (const s of seats) {
       const team: Team = infiltrators.has(s.id) ? 'infiltrator' : 'crew';
